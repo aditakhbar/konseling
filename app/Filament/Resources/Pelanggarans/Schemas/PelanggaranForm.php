@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Pelanggarans\Schemas;
 
+use App\Models\Konselor;
+use App\Models\Siswa;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -15,14 +17,14 @@ class PelanggaranForm
         return $schema
             ->components([
                 Select::make('siswa_id')
-                    ->relationship('siswa', 'nama')
+                    ->label('Siswa')
+                    ->options(fn () => Siswa::orderBy('nama')->pluck('nama', 'id'))
                     ->searchable()
-                    ->preload()
                     ->required(),
                 Select::make('konselor_id')
-                    ->relationship('konselor', 'nama')
+                    ->label('Konselor')
+                    ->options(fn () => Konselor::orderBy('nama')->pluck('nama', 'id'))
                     ->searchable()
-                    ->preload()
                     ->required(),
                 DatePicker::make('tanggal_kejadian')
                     ->required(),
@@ -33,15 +35,11 @@ class PelanggaranForm
                         'berat' => 'Berat',
                     ])
                     ->required(),
-                Textarea::make('deskripsi')
-                    ->required()
-                    ->columnSpanFull(),
                 TextInput::make('poin_pelanggaran')
-                    ->required()
+                    ->label('Poin Pelanggaran')
                     ->numeric()
-                    ->default(0),
-                Textarea::make('tindak_lanjut')
-                    ->columnSpanFull(),
+                    ->minValue(0)
+                    ->required(),
                 Select::make('status')
                     ->options([
                         'baru' => 'Baru',
@@ -50,6 +48,13 @@ class PelanggaranForm
                     ])
                     ->default('baru')
                     ->required(),
+                Textarea::make('deskripsi')
+                    ->required()
+                    ->columnSpanFull(),
+                Textarea::make('tindak_lanjut')
+                    ->label('Tindak Lanjut')
+                    ->helperText('Tindakan yang telah/akan dilakukan pihak sekolah (opsional).')
+                    ->columnSpanFull(),
             ]);
     }
 }

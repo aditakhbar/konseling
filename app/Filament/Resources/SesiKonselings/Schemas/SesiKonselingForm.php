@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SesiKonselings\Schemas;
 
+use App\Models\KategoriMasalah;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -26,13 +27,7 @@ class SesiKonselingForm
                 DateTimePicker::make('jadwal')
                     ->required(),
                 Select::make('kategori_masalah')
-                    ->options([
-                        'akademik' => 'Akademik',
-                        'pribadi' => 'Pribadi',
-                        'sosial' => 'Sosial',
-                        'karir' => 'Karir',
-                        'lainnya' => 'Lainnya',
-                    ])
+                    ->options(fn (): array => KategoriMasalah::orderBy('nama')->pluck('nama', 'nama')->map(fn (string $nama): string => ucfirst($nama))->all())
                     ->required(),
                 Select::make('status')
                     ->options([

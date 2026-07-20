@@ -26,51 +26,55 @@
 
     <div class="judul">
         <h2>SURAT PANGGILAN ORANG TUA/WALI</h2>
-        <p>Nomor: {{ str_pad($pelanggaran->id, 4, '0', STR_PAD_LEFT) }}/BK/{{ $pelanggaran->tanggal_kejadian->format('Y') }}</p>
+        <p>Nomor: {{ $surat->nomor_surat }}</p>
     </div>
 
     <table class="data">
         <tr>
             <td class="label">Nama Siswa</td>
-            <td>: {{ $pelanggaran->siswa->nama }}</td>
+            <td>: {{ $surat->siswa->nama }}</td>
         </tr>
         <tr>
             <td class="label">NISN</td>
-            <td>: {{ $pelanggaran->siswa->nisn }}</td>
+            <td>: {{ $surat->siswa->nisn }}</td>
         </tr>
         <tr>
             <td class="label">Kelas</td>
-            <td>: {{ $pelanggaran->siswa->kelas->nama_kelas ?? '-' }}</td>
+            <td>: {{ $surat->siswa->kelas->nama_kelas ?? '-' }}</td>
         </tr>
         <tr>
             <td class="label">Orang Tua/Wali</td>
-            <td>: {{ $pelanggaran->siswa->nama_ortu ?? '-' }}</td>
+            <td>: {{ $surat->siswa->nama_ortu ?? '-' }}</td>
         </tr>
         <tr>
-            <td class="label">Tanggal Kejadian</td>
-            <td>: {{ $pelanggaran->tanggal_kejadian->translatedFormat('d F Y') }}</td>
+            <td class="label">Perihal</td>
+            <td>: {{ $surat->perihal }}</td>
         </tr>
         <tr>
-            <td class="label">Kategori</td>
-            <td>: {{ ucfirst($pelanggaran->kategori) }}</td>
+            <td class="label">Tanggal Surat</td>
+            <td>: {{ $surat->tanggal_surat->translatedFormat('d F Y') }}</td>
         </tr>
-        <tr>
-            <td class="label">Poin Pelanggaran</td>
-            <td>: {{ $pelanggaran->poin_pelanggaran }}</td>
-        </tr>
+        @if ($surat->tanggal_pertemuan)
+            <tr>
+                <td class="label">Jadwal Pertemuan</td>
+                <td>: {{ $surat->tanggal_pertemuan->translatedFormat('d F Y, H:i') }} WIB</td>
+            </tr>
+        @endif
+        @if ($surat->pelanggaran)
+            <tr>
+                <td class="label">Terkait Pelanggaran</td>
+                <td>: {{ $surat->pelanggaran->tanggal_kejadian->translatedFormat('d F Y') }} - {{ ucfirst($surat->pelanggaran->kategori) }} - {{ $surat->pelanggaran->deskripsi }}</td>
+            </tr>
+        @endif
     </table>
 
     <div class="isi">
         <p>Dengan hormat,</p>
         <p>
-            Sehubungan dengan permasalahan yang dialami oleh putra/putri Bapak/Ibu di sekolah,
-            dengan uraian sebagai berikut:
+            Sehubungan dengan {{ str($surat->perihal)->lower() }} yang dialami oleh putra/putri Bapak/Ibu di
+            sekolah, dengan uraian sebagai berikut:
         </p>
-        <p><em>{{ $pelanggaran->deskripsi }}</em></p>
-        @if ($pelanggaran->tindak_lanjut)
-            <p>Tindak lanjut yang telah/akan dilakukan pihak sekolah:</p>
-            <p><em>{{ $pelanggaran->tindak_lanjut }}</em></p>
-        @endif
+        <p><em>{{ $surat->keterangan ?: '-' }}</em></p>
         <p>
             Kami mengharapkan kehadiran Bapak/Ibu untuk berdiskusi lebih lanjut mengenai hal
             tersebut demi kebaikan bersama. Atas perhatian dan kerja samanya, kami ucapkan
@@ -84,7 +88,7 @@
             <td>
                 {{ now()->translatedFormat('d F Y') }}<br>
                 Konselor/Guru BK,<br><br><br><br>
-                {{ $pelanggaran->konselor->nama }}
+                {{ $surat->konselor->nama }}
             </td>
         </tr>
     </table>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
@@ -9,7 +10,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Konselor extends Model
 {
-    use LogsActivity;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'nama',
@@ -26,26 +27,6 @@ class Konselor extends Model
     public function pelanggarans(): HasMany
     {
         return $this->hasMany(Pelanggaran::class);
-    }
-
-    public function bimbinganKlasikals(): HasMany
-    {
-        return $this->hasMany(BimbinganKlasikal::class);
-    }
-
-    public function konselingKelompoks(): HasMany
-    {
-        return $this->hasMany(KonselingKelompok::class);
-    }
-
-    public function alihTanganKasus(): HasMany
-    {
-        return $this->hasMany(AlihTanganKasus::class);
-    }
-
-    public function homeVisits(): HasMany
-    {
-        return $this->hasMany(HomeVisit::class);
     }
 
     public function getActivitylogOptions(): LogOptions

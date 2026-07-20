@@ -20,7 +20,7 @@ class PelanggaransRelationManager extends RelationManager
 {
     protected static string $relationship = 'pelanggarans';
 
-    protected static ?string $title = 'Riwayat Pelanggaran';
+    protected static ?string $title = 'Pelanggaran';
 
     public function form(Schema $schema): Schema
     {
@@ -40,15 +40,11 @@ class PelanggaransRelationManager extends RelationManager
                         'berat' => 'Berat',
                     ])
                     ->required(),
-                Textarea::make('deskripsi')
-                    ->required()
-                    ->columnSpanFull(),
                 TextInput::make('poin_pelanggaran')
-                    ->required()
+                    ->label('Poin Pelanggaran')
                     ->numeric()
-                    ->default(0),
-                Textarea::make('tindak_lanjut')
-                    ->columnSpanFull(),
+                    ->minValue(0)
+                    ->required(),
                 Select::make('status')
                     ->options([
                         'baru' => 'Baru',
@@ -57,13 +53,19 @@ class PelanggaransRelationManager extends RelationManager
                     ])
                     ->default('baru')
                     ->required(),
+                Textarea::make('deskripsi')
+                    ->required()
+                    ->columnSpanFull(),
+                Textarea::make('tindak_lanjut')
+                    ->label('Tindak Lanjut')
+                    ->columnSpanFull(),
             ]);
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->recordTitleAttribute('kategori')
+            ->recordTitleAttribute('deskripsi')
             ->columns([
                 TextColumn::make('tanggal_kejadian')
                     ->date()
@@ -74,15 +76,13 @@ class PelanggaransRelationManager extends RelationManager
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
-                        'ringan' => 'info',
+                        'ringan' => 'success',
                         'sedang' => 'warning',
                         'berat' => 'danger',
                         default => 'gray',
                     }),
                 TextColumn::make('poin_pelanggaran')
-                    ->label('Poin')
-                    ->numeric()
-                    ->sortable(),
+                    ->label('Poin'),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
@@ -97,9 +97,6 @@ class PelanggaransRelationManager extends RelationManager
                         'selesai' => 'success',
                         default => 'gray',
                     }),
-                TextColumn::make('deskripsi')
-                    ->limit(40)
-                    ->toggleable(),
             ])
             ->defaultSort('tanggal_kejadian', 'desc')
             ->headerActions([

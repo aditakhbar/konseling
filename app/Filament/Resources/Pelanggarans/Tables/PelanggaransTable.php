@@ -2,15 +2,13 @@
 
 namespace App\Filament\Resources\Pelanggarans\Tables;
 
-use App\Filament\Exports\PelanggaranExporter;
+use App\Filament\Resources\SuratPanggilans\SuratPanggilanResource;
 use App\Models\Pelanggaran;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\SuratPanggilan;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ExportAction;
-use Filament\Actions\ExportBulkAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -37,16 +35,19 @@ class PelanggaransTable
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
-                        'ringan' => 'info',
+                        'ringan' => 'success',
                         'sedang' => 'warning',
                         'berat' => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('deskripsi')
-                    ->limit(40),
                 TextColumn::make('poin_pelanggaran')
                     ->label('Poin')
-                    ->numeric()
+                    ->badge()
+                    ->color(fn (int $state): string => match (true) {
+                        $state >= 50 => 'danger',
+                        $state >= 25 => 'warning',
+                        default => 'success',
+                    })
                     ->sortable(),
                 TextColumn::make('status')
                     ->badge()
@@ -62,14 +63,9 @@ class PelanggaransTable
                         'selesai' => 'success',
                         default => 'gray',
                     }),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('deskripsi')
+                    ->limit(50)
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('kategori')
@@ -86,25 +82,29 @@ class PelanggaransTable
                     ]),
             ])
             ->defaultSort('tanggal_kejadian', 'desc')
-            ->headerActions([
-                ExportAction::make()
-                    ->exporter(PelanggaranExporter::class),
-            ])
             ->recordActions([
-                Action::make('cetakSuratPanggilan')
-                    ->label('Cetak Surat Panggilan')
-                    ->icon(Heroicon::OutlinedPrinter)
+                Action::make('buatSuratPanggilan')
+                    ->label('Buat Surat Panggilan')
+                    ->icon(Heroicon::OutlinedEnvelope)
                     ->color('gray')
-                    ->action(fn (Pelanggaran $record) => response()->streamDownload(
-                        fn () => print(Pdf::loadView('pdf.surat-panggilan', ['pelanggaran' => $record])->output()),
-                        "surat-panggilan-{$record->siswa->nama}.pdf"
-                    )),
+                    ->action(function (Pelanggaran $record) {
+                        $surat = SuratPanggilan::create([
+                            'nomor_surat' => 'SP-' . str_pad((string) (SuratPanggilan::max('id') + 1), 3, '0', STR_PAD_LEFT) . '/BK/' . now()->format('Y'),
+                            'siswa_id' => $record->siswa_id,
+                            'konselor_id' => $record->konselor_id,
+                            'pelanggaran_id' => $record->id,
+                            'perihal' => 'Pemanggilan Orang Tua/Wali Terkait Pelanggaran Tata Tertib',
+                            'keterangan' => $record->deskripsi,
+                            'tanggal_surat' => now(),
+                            'status' => 'belum_dikirim',
+                        ]);
+
+                        return redirect(SuratPanggilanResource::getUrl('edit', ['record' => $surat]));
+                    }),
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    ExportBulkAction::make()
-                        ->exporter(PelanggaranExporter::class),
                     DeleteBulkAction::make(),
                 ]),
             ]);

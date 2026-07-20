@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kelas extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'nama_kelas',
         'tingkat',
@@ -16,10 +19,5 @@ class Kelas extends Model
     public function siswas(): HasMany
     {
         return $this->hasMany(Siswa::class);
-    }
-
-    public function bimbinganKlasikals(): HasMany
-    {
-        return $this->hasMany(BimbinganKlasikal::class);
     }
 }

@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SesiKonselingResource extends Resource
 {
@@ -27,6 +28,18 @@ class SesiKonselingResource extends Resource
     protected static ?string $modelLabel = 'Sesi Konseling';
 
     protected static ?string $pluralModelLabel = 'Sesi Konseling';
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $konselorId = auth()->user()?->konselor_id;
+
+        if ($konselorId) {
+            $query->where('konselor_id', $konselorId);
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {

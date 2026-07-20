@@ -1,0 +1,205 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\KategoriMasalahs\Pages\CreateKategoriMasalah;
+use App\Filament\Resources\Kelas\Pages\CreateKelas;
+use App\Filament\Resources\Konselors\Pages\CreateKonselor;
+use App\Filament\Resources\Pelanggarans\Pages\CreatePelanggaran;
+use App\Filament\Resources\SesiKonselings\Pages\CreateSesiKonseling;
+use App\Filament\Resources\Siswas\Pages\CreateSiswa;
+use App\Filament\Resources\SuratPanggilans\Pages\CreateSuratPanggilan;
+use App\Models\KategoriMasalah;
+use App\Models\Kelas;
+use App\Models\Konselor;
+use App\Models\Pelanggaran;
+use App\Models\SesiKonseling;
+use App\Models\Siswa;
+use App\Models\SuratPanggilan;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class AdminResourcesSmokeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+        $this->actingAs($admin);
+    }
+
+    public function test_create_kelas(): void
+    {
+        Livewire::test(CreateKelas::class)
+            ->fillForm([
+                'nama_kelas' => 'X-A',
+                'tingkat' => 'X',
+                'wali_kelas' => 'Pak Amir',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X-A']);
+    }
+
+    public function test_create_konselor(): void
+    {
+        Livewire::test(CreateKonselor::class)
+            ->fillForm([
+                'nama' => 'Bu Siti',
+                'nip' => '123456',
+                'no_hp' => '0812',
+                'bidang_keahlian' => 'Umum',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('konselors', ['nama' => 'Bu Siti']);
+    }
+
+    public function test_create_siswa(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+
+        Livewire::test(CreateSiswa::class)
+            ->fillForm([
+                'nama' => 'Budi Tester',
+                'nisn' => '1234567890',
+                'jenis_kelamin' => 'L',
+                'kelas_id' => $kelas->id,
+                'nama_ortu' => 'Bapak Tester',
+                'no_hp_ortu' => '0812',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('siswas', ['nama' => 'Budi Tester']);
+    }
+
+    public function test_create_kategori_masalah(): void
+    {
+        Livewire::test(CreateKategoriMasalah::class)
+            ->fillForm([
+                'nama' => 'disiplin',
+                'keterangan' => 'Masalah kedisiplinan siswa',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('kategori_masalahs', ['nama' => 'disiplin']);
+    }
+
+    public function test_create_sesi_konseling(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        KategoriMasalah::create(['nama' => 'akademik']);
+
+        Livewire::test(CreateSesiKonseling::class)
+            ->fillForm([
+                'siswa_id' => $siswa->id,
+                'konselor_id' => $konselor->id,
+                'jadwal' => now()->addDay()->format('Y-m-d H:i:s'),
+                'kategori_masalah' => 'akademik',
+                'status' => 'terjadwal',
+                'catatan' => 'Catatan awal',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('sesi_konselings', ['siswa_id' => $siswa->id]);
+    }
+
+    public function test_create_pelanggaran(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+
+        Livewire::test(CreatePelanggaran::class)
+            ->fillForm([
+                'siswa_id' => $siswa->id,
+                'konselor_id' => $konselor->id,
+                'tanggal_kejadian' => now()->format('Y-m-d'),
+                'kategori' => 'ringan',
+                'poin_pelanggaran' => 5,
+                'status' => 'baru',
+                'deskripsi' => 'Terlambat masuk sekolah',
+                'tindak_lanjut' => 'Peringatan lisan',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('pelanggarans', ['siswa_id' => $siswa->id]);
+    }
+
+    public function test_create_surat_panggilan(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $pelanggaran = Pelanggaran::create([
+            'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
+            'tanggal_kejadian' => now(), 'kategori' => 'ringan',
+            'deskripsi' => 'test', 'poin_pelanggaran' => 5, 'status' => 'baru',
+        ]);
+
+        Livewire::test(CreateSuratPanggilan::class)
+            ->fillForm([
+                'nomor_surat' => 'SP-001/BK/2026',
+                'siswa_id' => $siswa->id,
+                'konselor_id' => $konselor->id,
+                'pelanggaran_id' => $pelanggaran->id,
+                'perihal' => 'Pemanggilan Orang Tua/Wali Terkait Pelanggaran Tata Tertib',
+                'keterangan' => 'test',
+                'tanggal_surat' => now()->format('Y-m-d'),
+                'status' => 'belum_dikirim',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('surat_panggilans', ['nomor_surat' => 'SP-001/BK/2026']);
+    }
+
+    public function test_surat_panggilan_cetak_pdf_route_menghasilkan_pdf(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $surat = SuratPanggilan::create([
+            'nomor_surat' => 'SP-001/BK/2026', 'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
+            'perihal' => 'Pemanggilan Orang Tua/Wali', 'tanggal_surat' => now(), 'status' => 'belum_dikirim',
+        ]);
+
+        $response = $this->get(route('surat-panggilan.pdf', $surat));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+    }
+
+    public function test_pelanggaran_buat_surat_panggilan_action_membuat_record_terhubung(): void
+    {
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $pelanggaran = Pelanggaran::create([
+            'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
+            'tanggal_kejadian' => now(), 'kategori' => 'ringan',
+            'deskripsi' => 'test', 'poin_pelanggaran' => 5, 'status' => 'baru',
+        ]);
+
+        Livewire::test(\App\Filament\Resources\Pelanggarans\Pages\ListPelanggarans::class)
+            ->callTableAction('buatSuratPanggilan', $pelanggaran);
+
+        $this->assertSame(1, SuratPanggilan::where('pelanggaran_id', $pelanggaran->id)->count());
+    }
+}

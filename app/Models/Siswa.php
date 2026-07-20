@@ -2,16 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class Siswa extends Model
 {
-    use LogsActivity;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'nama',
@@ -37,29 +37,9 @@ class Siswa extends Model
         return $this->hasMany(Pelanggaran::class);
     }
 
-    public function alihTanganKasus(): HasMany
+    public function suratPanggilans(): HasMany
     {
-        return $this->hasMany(AlihTanganKasus::class);
-    }
-
-    public function homeVisits(): HasMany
-    {
-        return $this->hasMany(HomeVisit::class);
-    }
-
-    public function konselingKelompoks(): BelongsToMany
-    {
-        return $this->belongsToMany(KonselingKelompok::class, 'konseling_kelompok_siswa');
-    }
-
-    public function prestasis(): HasMany
-    {
-        return $this->hasMany(Prestasi::class);
-    }
-
-    public function rencanaStudiLanjuts(): HasMany
-    {
-        return $this->hasMany(RencanaStudiLanjut::class);
+        return $this->hasMany(SuratPanggilan::class);
     }
 
     public function getTotalPoinPelanggaranAttribute(): int

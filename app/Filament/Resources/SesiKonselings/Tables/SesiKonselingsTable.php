@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SesiKonselings\Tables;
 
 use App\Filament\Exports\SesiKonselingExporter;
+use App\Models\KategoriMasalah;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -47,6 +48,11 @@ class SesiKonselingsTable
                         'dibatalkan' => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('catatan')
+                    ->label('Ringkasan Hasil')
+                    ->limit(50)
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -65,13 +71,7 @@ class SesiKonselingsTable
                         'tidak_hadir' => 'Tidak Hadir',
                     ]),
                 SelectFilter::make('kategori_masalah')
-                    ->options([
-                        'akademik' => 'Akademik',
-                        'pribadi' => 'Pribadi',
-                        'sosial' => 'Sosial',
-                        'karir' => 'Karir',
-                        'lainnya' => 'Lainnya',
-                    ]),
+                    ->options(fn (): array => KategoriMasalah::orderBy('nama')->pluck('nama', 'nama')->map(fn (string $nama): string => ucfirst($nama))->all()),
             ])
             ->defaultSort('jadwal', 'desc')
             ->headerActions([

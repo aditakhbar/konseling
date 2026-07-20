@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PelanggaranResource extends Resource
 {
@@ -22,11 +23,23 @@ class PelanggaranResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Konseling';
 
-    protected static ?string $navigationLabel = 'Buku Kasus';
+    protected static ?string $navigationLabel = 'Pelanggaran Siswa';
 
-    protected static ?string $modelLabel = 'Kasus/Pelanggaran';
+    protected static ?string $modelLabel = 'Pelanggaran';
 
-    protected static ?string $pluralModelLabel = 'Buku Kasus';
+    protected static ?string $pluralModelLabel = 'Pelanggaran Siswa';
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $konselorId = auth()->user()?->konselor_id;
+
+        if ($konselorId) {
+            $query->where('konselor_id', $konselorId);
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {

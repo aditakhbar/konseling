@@ -24,8 +24,14 @@
                    class="hover:text-emerald-400 {{ request()->routeIs('profil') ? 'text-emerald-400' : 'text-white' }}">
                     Profil BK
                 </a>
-                <span class="cursor-not-allowed text-slate-500" title="Segera hadir">Layanan</span>
-                <span class="cursor-not-allowed text-slate-500" title="Segera hadir">Kontak</span>
+                <a href="{{ route('layanan') }}"
+                   class="hover:text-emerald-400 {{ request()->routeIs('layanan') ? 'text-emerald-400' : 'text-white' }}">
+                    Layanan
+                </a>
+                <a href="{{ route('kontak') }}"
+                   class="hover:text-emerald-400 {{ request()->routeIs('kontak') ? 'text-emerald-400' : 'text-white' }}">
+                    Kontak
+                </a>
             </nav>
         </div>
     </header>
