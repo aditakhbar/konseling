@@ -24,13 +24,32 @@ class PengajuanKonseling extends Model
         'siswa_id',
         'sesi_konseling_id',
         'catatan_admin',
+        'siswa_read_at',
     ];
 
     protected function casts(): array
     {
         return [
             'jadwal_diinginkan' => 'datetime',
+            'siswa_read_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (PengajuanKonseling $pengajuan) {
+            // Siswa baru saja mengirim pengajuan ini sendiri, jadi status
+            // awalnya ("baru") tidak perlu ditandai sebagai pembaruan baru.
+            if (is_null($pengajuan->siswa_read_at)) {
+                $pengajuan->siswa_read_at = now();
+            }
+        });
+
+        static::updating(function (PengajuanKonseling $pengajuan) {
+            if ($pengajuan->isDirty(['status', 'catatan_admin', 'sesi_konseling_id']) && ! $pengajuan->isDirty('siswa_read_at')) {
+                $pengajuan->siswa_read_at = null;
+            }
+        });
     }
 
     public function siswa(): BelongsTo

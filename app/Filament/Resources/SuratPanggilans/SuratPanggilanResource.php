@@ -32,7 +32,7 @@ class SuratPanggilanResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
-        $konselorId = auth()->user()?->konselor_id;
+        $konselorId = auth()->user()?->scopedKonselorId();
 
         if ($konselorId) {
             $query->where('konselor_id', $konselorId);

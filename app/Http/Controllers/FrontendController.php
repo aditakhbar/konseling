@@ -6,12 +6,15 @@ use App\Filament\Resources\PengajuanKonselings\PengajuanKonselingResource;
 use App\Models\KategoriMasalah;
 use App\Models\Konselor;
 use App\Models\PengajuanKonseling;
+use App\Models\Siswa;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class FrontendController extends Controller
 {
@@ -31,20 +34,26 @@ class FrontendController extends Controller
     {
         return view('frontend.layanan', [
             'kategoris' => KategoriMasalah::orderBy('nama')->pluck('nama'),
+            'siswa' => Auth::guard('siswa')->user(),
         ]);
     }
 
     public function simpanPengajuan(Request $request): RedirectResponse
     {
+        /** @var Siswa $siswa */
+        $siswa = Auth::guard('siswa')->user();
+
         $data = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'nisn' => ['nullable', 'string', 'max:50'],
-            'kelas' => ['nullable', 'string', 'max:100'],
-            'kategori_masalah' => ['required', 'string', 'in:'.KategoriMasalah::pluck('nama')->implode(',')],
+            'kategori_masalah' => ['required', 'string', Rule::exists(KategoriMasalah::class, 'nama')],
             'keluhan' => ['required', 'string', 'max:2000'],
             'kontak_wa' => ['required', 'string', 'max:30'],
             'jadwal_diinginkan' => ['nullable', 'date'],
         ]);
+
+        $data['nama'] = $siswa->nama;
+        $data['nisn'] = $siswa->nisn;
+        $data['kelas'] = $siswa->kelas?->nama_kelas;
+        $data['siswa_id'] = $siswa->id;
 
         PengajuanKonseling::create($data);
 
@@ -72,5 +81,22 @@ class FrontendController extends Controller
     public function kontak(): View
     {
         return view('frontend.kontak');
+    }
+
+    public function riwayatPengajuan(): View
+    {
+        /** @var Siswa $siswa */
+        $siswa = Auth::guard('siswa')->user();
+
+        $pengajuans = $siswa->pengajuanKonselings()
+            ->with('sesiKonseling.konselor')
+            ->latest()
+            ->get();
+
+        $siswa->pengajuanKonselings()->whereNull('siswa_read_at')->update(['siswa_read_at' => now()]);
+
+        return view('frontend.riwayat-pengajuan', [
+            'pengajuans' => $pengajuans,
+        ]);
     }
 }

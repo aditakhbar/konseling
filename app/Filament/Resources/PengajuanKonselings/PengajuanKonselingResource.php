@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\PengajuanKonselings;
 
-use App\Filament\Resources\PengajuanKonselings\Pages\CreatePengajuanKonseling;
-use App\Filament\Resources\PengajuanKonselings\Pages\EditPengajuanKonseling;
 use App\Filament\Resources\PengajuanKonselings\Pages\ListPengajuanKonselings;
+use App\Filament\Resources\PengajuanKonselings\Pages\ViewPengajuanKonseling;
 use App\Filament\Resources\PengajuanKonselings\Schemas\PengajuanKonselingForm;
+use App\Filament\Resources\PengajuanKonselings\Schemas\PengajuanKonselingInfolist;
 use App\Filament\Resources\PengajuanKonselings\Tables\PengajuanKonselingsTable;
 use App\Models\PengajuanKonseling;
 use BackedEnum;
@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PengajuanKonselingResource extends Resource
 {
@@ -40,9 +41,27 @@ class PengajuanKonselingResource extends Resource
         return 'danger';
     }
 
+    public static function canCreate(): bool
+    {
+        // Pengajuan hanya boleh dibuat oleh siswa lewat form publik, bukan diinput manual oleh staf.
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        // Data keluhan adalah milik siswa; status hanya boleh berubah lewat action
+        // "Tindak Lanjuti" / "Tolak" agar konsisten dengan sesi konseling & catatan admin.
+        return false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return PengajuanKonselingForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return PengajuanKonselingInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -61,8 +80,7 @@ class PengajuanKonselingResource extends Resource
     {
         return [
             'index' => ListPengajuanKonselings::route('/'),
-            'create' => CreatePengajuanKonseling::route('/create'),
-            'edit' => EditPengajuanKonseling::route('/{record}/edit'),
+            'view' => ViewPengajuanKonseling::route('/{record}'),
         ];
     }
 }

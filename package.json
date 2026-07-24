@@ -1,5 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "aplikasi-bk-smkn2guguak",
     "private": true,
     "type": "module",
     "scripts": {

@@ -11,21 +11,26 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class RingkasanStatsWidget extends StatsOverviewWidget
 {
+    protected static ?int $sort = 1;
+
+    protected int|string|array $columnSpan = 'full';
+
     protected function getStats(): array
     {
+        $pengajuanBaru = PengajuanKonseling::where('status', 'baru')->count();
+
         return [
-            Stat::make('Total Siswa', Siswa::count()),
-            Stat::make('Total Konselor', Konselor::count()),
+            Stat::make('Pengajuan Baru', $pengajuanBaru)
+                ->description($pengajuanBaru > 0 ? 'Menunggu ditindaklanjuti' : 'Semua sudah ditindaklanjuti')
+                ->color($pengajuanBaru > 0 ? 'danger' : 'success'),
             Stat::make(
                 'Sesi Konseling Bulan Ini',
                 SesiKonseling::whereMonth('jadwal', now()->month)
                     ->whereYear('jadwal', now()->year)
                     ->count()
             ),
-            Stat::make(
-                'Pengajuan Baru',
-                PengajuanKonseling::where('status', 'baru')->count()
-            ),
+            Stat::make('Total Siswa', Siswa::count()),
+            Stat::make('Total Konselor', Konselor::count()),
         ];
     }
 }

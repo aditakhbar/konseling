@@ -2,22 +2,27 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\KategoriMasalahs\Pages\CreateKategoriMasalah;
 use App\Filament\Resources\Kelas\Pages\CreateKelas;
 use App\Filament\Resources\Konselors\Pages\CreateKonselor;
 use App\Filament\Resources\Pelanggarans\Pages\CreatePelanggaran;
 use App\Filament\Resources\SesiKonselings\Pages\CreateSesiKonseling;
 use App\Filament\Resources\Siswas\Pages\CreateSiswa;
+use App\Filament\Resources\Siswas\Pages\ListSiswas;
 use App\Filament\Resources\SuratPanggilans\Pages\CreateSuratPanggilan;
+use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\KategoriMasalah;
 use App\Models\Kelas;
 use App\Models\Konselor;
 use App\Models\Pelanggaran;
+use App\Models\PengajuanKonseling;
 use App\Models\SesiKonseling;
 use App\Models\Siswa;
 use App\Models\SuratPanggilan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -82,6 +87,20 @@ class AdminResourcesSmokeTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('siswas', ['nama' => 'Budi Tester']);
+    }
+
+    public function test_reset_password_siswa_mengembalikan_password_ke_nisn_dan_memaksa_ganti_password(): void
+    {
+        $siswa = Siswa::factory()->create(['nisn' => '1234567890', 'must_change_password' => false]);
+
+        Livewire::test(ListSiswas::class)
+            ->callTableAction('resetPassword', $siswa)
+            ->assertHasNoTableActionErrors();
+
+        $siswa->refresh();
+
+        $this->assertTrue($siswa->must_change_password);
+        $this->assertTrue(Hash::check('1234567890', $siswa->password));
     }
 
     public function test_create_kategori_masalah(): void
@@ -201,5 +220,64 @@ class AdminResourcesSmokeTest extends TestCase
             ->callTableAction('buatSuratPanggilan', $pelanggaran);
 
         $this->assertSame(1, SuratPanggilan::where('pelanggaran_id', $pelanggaran->id)->count());
+    }
+
+    public function test_create_pengguna_dengan_role_dan_konselor(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $role = Role::where('name', 'Guru BK')->first();
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Guru BK Baru',
+                'email' => 'gurubaru@konseling.test',
+                'password' => 'password123',
+                'roles' => [$role->id],
+                'konselor_id' => $konselor->id,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $user = User::where('email', 'gurubaru@konseling.test')->first();
+
+        $this->assertNotNull($user);
+        $this->assertTrue($user->hasRole('Guru BK'));
+        $this->assertSame($konselor->id, $user->konselor_id);
+        $this->assertTrue(Hash::check('password123', $user->password));
+    }
+
+    public function test_guru_bk_tidak_bisa_akses_halaman_pengguna(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $guruBk = User::factory()->create();
+        $guruBk->assignRole('Guru BK');
+
+        $this->actingAs($guruBk)
+            ->get(\App\Filament\Resources\Users\UserResource::getUrl('index'))
+            ->assertForbidden();
+    }
+
+    public function test_dashboard_tidak_menampilkan_widget_info_filament(): void
+    {
+        Livewire::test(Dashboard::class)->assertSuccessful();
+
+        $this->get(route('filament.admin.pages.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Filament v');
+    }
+
+    public function test_dashboard_menampilkan_pengajuan_perlu_ditindaklanjuti(): void
+    {
+        PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+        ]);
+
+        Livewire::test(\App\Filament\Widgets\PengajuanPerluTindakLanjutWidget::class)
+            ->assertCanSeeTableRecords(PengajuanKonseling::where('status', 'baru')->get());
     }
 }

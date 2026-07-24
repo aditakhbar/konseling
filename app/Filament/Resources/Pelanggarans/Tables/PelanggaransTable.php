@@ -13,6 +13,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\QueryException;
 
 class PelanggaransTable
 {
@@ -88,18 +89,28 @@ class PelanggaransTable
                     ->icon(Heroicon::OutlinedEnvelope)
                     ->color('gray')
                     ->action(function (Pelanggaran $record) {
-                        $surat = SuratPanggilan::create([
-                            'nomor_surat' => 'SP-' . str_pad((string) (SuratPanggilan::max('id') + 1), 3, '0', STR_PAD_LEFT) . '/BK/' . now()->format('Y'),
-                            'siswa_id' => $record->siswa_id,
-                            'konselor_id' => $record->konselor_id,
-                            'pelanggaran_id' => $record->id,
-                            'perihal' => 'Pemanggilan Orang Tua/Wali Terkait Pelanggaran Tata Tertib',
-                            'keterangan' => $record->deskripsi,
-                            'tanggal_surat' => now(),
-                            'status' => 'belum_dikirim',
-                        ]);
+                        // nomor_surat unik di database; kalau dua orang membuat surat
+                        // bersamaan, nomor bisa tabrakan, jadi coba ulang beberapa kali.
+                        for ($attempt = 1; $attempt <= 5; $attempt++) {
+                            try {
+                                $surat = SuratPanggilan::create([
+                                    'nomor_surat' => 'SP-' . str_pad((string) (SuratPanggilan::max('id') + 1), 3, '0', STR_PAD_LEFT) . '/BK/' . now()->format('Y'),
+                                    'siswa_id' => $record->siswa_id,
+                                    'konselor_id' => $record->konselor_id,
+                                    'pelanggaran_id' => $record->id,
+                                    'perihal' => 'Pemanggilan Orang Tua/Wali Terkait Pelanggaran Tata Tertib',
+                                    'keterangan' => $record->deskripsi,
+                                    'tanggal_surat' => now(),
+                                    'status' => 'belum_dikirim',
+                                ]);
 
-                        return redirect(SuratPanggilanResource::getUrl('edit', ['record' => $surat]));
+                                return redirect(SuratPanggilanResource::getUrl('edit', ['record' => $surat]));
+                            } catch (QueryException $e) {
+                                if ($attempt === 5) {
+                                    throw $e;
+                                }
+                            }
+                        }
                     }),
                 EditAction::make(),
             ])

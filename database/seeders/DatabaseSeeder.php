@@ -28,9 +28,5 @@ class DatabaseSeeder extends Seeder
 
         collect(['akademik', 'pribadi', 'sosial', 'karir', 'lainnya'])
             ->each(fn (string $nama) => KategoriMasalah::firstOrCreate(['nama' => $nama]));
-
-        if (app()->environment('local')) {
-            $this->call(DemoDataSeeder::class);
-        }
     }
 }

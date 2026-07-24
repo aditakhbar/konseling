@@ -11,6 +11,7 @@ use App\Models\SesiKonseling;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class KonselorScopingTest extends TestCase
@@ -83,6 +84,28 @@ class KonselorScopingTest extends TestCase
     public function test_admin_tanpa_konselor_id_melihat_semua_pelanggaran(): void
     {
         $admin = User::factory()->create(['konselor_id' => null]);
+        $this->actingAs($admin);
+
+        $this->assertSame(2, PelanggaranResource::getEloquentQuery()->count());
+    }
+
+    public function test_admin_dengan_konselor_id_tetap_melihat_semua_sesi_konseling(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+
+        $admin = User::factory()->create(['konselor_id' => $this->konselorA->id]);
+        $admin->assignRole('Admin');
+        $this->actingAs($admin);
+
+        $this->assertSame(3, SesiKonselingResource::getEloquentQuery()->count());
+    }
+
+    public function test_admin_dengan_konselor_id_tetap_melihat_semua_pelanggaran(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+
+        $admin = User::factory()->create(['konselor_id' => $this->konselorB->id]);
+        $admin->assignRole('Admin');
         $this->actingAs($admin);
 
         $this->assertSame(2, PelanggaranResource::getEloquentQuery()->count());

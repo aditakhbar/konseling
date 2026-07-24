@@ -29,6 +29,11 @@ class Konselor extends Model
         return $this->hasMany(Pelanggaran::class);
     }
 
+    public function chatThreads(): HasMany
+    {
+        return $this->hasMany(ChatThread::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logFillable()->logOnlyDirty();

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-class Siswa extends Model
+class Siswa extends Model implements AuthenticatableContract
 {
-    use HasFactory, LogsActivity;
+    use Authenticatable, HasFactory, LogsActivity;
 
     protected $fillable = [
         'nama',
@@ -20,7 +22,35 @@ class Siswa extends Model
         'kelas_id',
         'nama_ortu',
         'no_hp_ortu',
+        'password',
+        'must_change_password',
     ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'must_change_password' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Siswa $siswa) {
+            if (empty($siswa->password)) {
+                $siswa->password = $siswa->nisn;
+
+                if (is_null($siswa->must_change_password)) {
+                    $siswa->must_change_password = true;
+                }
+            }
+        });
+    }
 
     public function kelas(): BelongsTo
     {
@@ -32,6 +62,11 @@ class Siswa extends Model
         return $this->hasMany(SesiKonseling::class);
     }
 
+    public function pengajuanKonselings(): HasMany
+    {
+        return $this->hasMany(PengajuanKonseling::class);
+    }
+
     public function pelanggarans(): HasMany
     {
         return $this->hasMany(Pelanggaran::class);
@@ -40,6 +75,25 @@ class Siswa extends Model
     public function suratPanggilans(): HasMany
     {
         return $this->hasMany(SuratPanggilan::class);
+    }
+
+    public function chatThreads(): HasMany
+    {
+        return $this->hasMany(ChatThread::class);
+    }
+
+    public function unreadChatMessagesCount(): int
+    {
+        return ChatMessage::query()
+            ->whereHas('chatThread', fn ($query) => $query->where('siswa_id', $this->id))
+            ->where('sender_type', '!=', self::class)
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    public function unreadPengajuanCount(): int
+    {
+        return $this->pengajuanKonselings()->whereNull('siswa_read_at')->count();
     }
 
     public function getTotalPoinPelanggaranAttribute(): int

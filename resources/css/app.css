@@ -9,3 +9,65 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+.artikel-konten :where(h1, h2, h3, h4) {
+    font-weight: 700;
+    color: var(--color-gray-900);
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+}
+
+.artikel-konten :where(h1, h2) {
+    font-size: 1.25em;
+}
+
+.artikel-konten :where(h3, h4) {
+    font-size: 1.1em;
+}
+
+.artikel-konten p {
+    margin-top: 1em;
+    margin-bottom: 1em;
+    line-height: 1.7;
+}
+
+.artikel-konten :where(ul, ol) {
+    margin-top: 1em;
+    margin-bottom: 1em;
+    padding-left: 1.5em;
+}
+
+.artikel-konten ul {
+    list-style-type: disc;
+}
+
+.artikel-konten ol {
+    list-style-type: decimal;
+}
+
+.artikel-konten li {
+    margin-top: 0.375em;
+}
+
+.artikel-konten a {
+    color: var(--color-emerald-700);
+    text-decoration: underline;
+}
+
+.artikel-konten blockquote {
+    margin: 1.5em 0;
+    padding-left: 1em;
+    border-left: 3px solid var(--color-emerald-300);
+    color: var(--color-gray-600);
+    font-style: italic;
+}
+
+.artikel-konten img {
+    margin: 1.5em 0;
+    border-radius: 0.75rem;
+}
+
+.artikel-konten strong {
+    font-weight: 600;
+    color: var(--color-gray-900);
+}

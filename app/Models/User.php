@@ -61,4 +61,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->belongsTo(Konselor::class);
     }
+
+    public function scopedKonselorId(): ?int
+    {
+        return $this->hasRole('Admin') ? null : $this->konselor_id;
+    }
 }
