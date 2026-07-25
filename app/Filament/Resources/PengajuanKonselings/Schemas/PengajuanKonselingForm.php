@@ -29,7 +29,9 @@ class PengajuanKonselingForm
                     ->label('No. WhatsApp')
                     ->tel()
                     ->required(),
-                DateTimePicker::make('jadwal_diinginkan'),
+                DateTimePicker::make('jadwal_diinginkan')
+                    ->native(false)
+                    ->displayFormat('d/m/Y H:i:s'),
                 Select::make('status')
                     ->options([
                         'baru' => 'Baru',

@@ -109,7 +109,8 @@ class ChatThreadResourceTest extends TestCase
             ])
             ->set('newMessage', 'Halo, ada yang bisa dibantu?')
             ->call('sendReply')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertSee('Halo, ada yang bisa dibantu?');
 
         $thread->refresh();
 

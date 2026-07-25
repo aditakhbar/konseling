@@ -145,6 +145,53 @@ class PengajuanKonselingTest extends TestCase
         $this->assertSame(1, SesiKonseling::count());
     }
 
+    public function test_guru_bk_tindak_lanjuti_otomatis_pakai_konselor_dirinya_sendiri(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+
+        $konselor = Konselor::create([
+            'nama' => 'Bu Siti',
+            'nip' => '123456',
+            'no_hp' => '0812',
+            'bidang_keahlian' => 'Umum',
+        ]);
+        $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
+        $guruBk->assignRole('Guru BK');
+
+        $kelas = Kelas::create([
+            'nama_kelas' => 'X-A',
+            'tingkat' => 'X',
+            'wali_kelas' => 'Pak Amir',
+        ]);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'nisn' => '1234567890',
+            'kelas' => 'X-A',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Kesulitan mengikuti pelajaran matematika',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+        ]);
+
+        Livewire::actingAs($guruBk)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tindakLanjuti', $pengajuan)
+            ->assertTableActionDataSet(['konselor_id' => $konselor->id])
+            ->setTableActionData([
+                'siswa_nama' => $pengajuan->nama,
+                'siswa_nisn' => $pengajuan->nisn,
+                'siswa_jenis_kelamin' => 'L',
+                'siswa_kelas_id' => $kelas->id,
+                'jadwal' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $pengajuan->refresh();
+
+        $this->assertSame($konselor->id, SesiKonseling::first()->konselor_id);
+    }
+
     public function test_action_tindak_lanjuti_otomatis_memilih_siswa_yang_sudah_terdaftar(): void
     {
         Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);

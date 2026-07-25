@@ -61,10 +61,15 @@ class PengajuanKonselingActions
                 Select::make('konselor_id')
                     ->label('Konselor')
                     ->options(fn () => Konselor::orderBy('nama')->pluck('nama', 'id'))
+                    ->default(fn () => auth()->user()?->scopedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->dehydrated()
                     ->searchable()
                     ->required(),
                 DateTimePicker::make('jadwal')
                     ->default(fn (PengajuanKonseling $record) => $record->jadwal_diinginkan)
+                    ->native(false)
+                    ->displayFormat('d/m/Y H:i:s')
                     ->required(),
                 Textarea::make('catatan')
                     ->default(fn (PengajuanKonseling $record) => $record->keluhan)

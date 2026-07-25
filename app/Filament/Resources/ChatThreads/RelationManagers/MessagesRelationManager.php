@@ -27,8 +27,8 @@ class MessagesRelationManager extends RelationManager
         return $schema
             ->components([
                 SchemaView::make('filament.relation-managers.chat-messages')
-                    ->viewData([
-                        'thread' => $thread->loadMissing('siswa', 'konselor'),
+                    ->viewData(fn () => [
+                        'thread' => $thread->refresh()->loadMissing('siswa', 'konselor'),
                         'messages' => $thread->messages()->with('sender')->orderBy('created_at')->get(),
                     ]),
             ]);

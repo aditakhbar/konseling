@@ -27,10 +27,15 @@ class SesiKonselingsRelationManager extends RelationManager
             ->components([
                 Select::make('konselor_id')
                     ->relationship('konselor', 'nama')
+                    ->default(fn () => auth()->user()?->scopedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->dehydrated()
                     ->searchable()
                     ->preload()
                     ->required(),
                 DateTimePicker::make('jadwal')
+                    ->native(false)
+                    ->displayFormat('d/m/Y H:i:s')
                     ->required(),
                 Select::make('kategori_masalah')
                     ->options([

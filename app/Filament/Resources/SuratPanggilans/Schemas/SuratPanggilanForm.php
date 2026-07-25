@@ -31,6 +31,9 @@ class SuratPanggilanForm
                 Select::make('konselor_id')
                     ->label('Konselor')
                     ->relationship('konselor', 'nama')
+                    ->default(fn () => auth()->user()?->scopedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->dehydrated()
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -53,7 +56,9 @@ class SuratPanggilanForm
                     ->required()
                     ->default(now()),
                 DateTimePicker::make('tanggal_pertemuan')
-                    ->label('Jadwal Pertemuan'),
+                    ->label('Jadwal Pertemuan')
+                    ->native(false)
+                    ->displayFormat('d/m/Y H:i:s'),
                 Select::make('status')
                     ->options([
                         'belum_dikirim' => 'Belum Dikirim',
