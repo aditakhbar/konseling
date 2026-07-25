@@ -142,6 +142,20 @@ class ChatThreadResourceTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_guru_bk_membuka_form_edit_thread_konselor_otomatis_terisi_dirinya(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
+        $guruBk->assignRole('Guru BK');
+
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru']);
+
+        Livewire::actingAs($guruBk)
+            ->test(EditChatThread::class, ['record' => $thread->id])
+            ->assertFormSet(['konselor_id' => $konselor->id]);
+    }
+
     public function test_konselor_tetap_melihat_thread_yang_belum_diklaim_siapapun(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
