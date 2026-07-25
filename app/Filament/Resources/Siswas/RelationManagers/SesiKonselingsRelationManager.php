@@ -14,6 +14,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SesiKonselingsRelationManager extends RelationManager
 {
@@ -63,6 +64,15 @@ class SesiKonselingsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                $konselorId = auth()->user()?->scopedKonselorId();
+
+                if ($konselorId) {
+                    $query->where('konselor_id', $konselorId);
+                }
+
+                return $query;
+            })
             ->recordTitleAttribute('kategori_masalah')
             ->columns([
                 TextColumn::make('jadwal')

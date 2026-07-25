@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class PengajuanKonselingResource extends Resource
@@ -29,9 +30,24 @@ class PengajuanKonselingResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pengajuan Konseling';
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $konselorId = auth()->user()?->scopedKonselorId();
+
+        if ($konselorId) {
+            // Belum ditindaklanjuti (belum ada sesi/konselor) tetap terlihat sebagai
+            // antrean bersama; setelah ditindaklanjuti hanya konselor yang bersangkutan.
+            $query->where(fn (Builder $q) => $q->whereNull('sesi_konseling_id')
+                ->orWhereHas('sesiKonseling', fn (Builder $sq) => $sq->where('konselor_id', $konselorId)));
+        }
+
+        return $query;
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getModel()::where('status', 'baru')->count();
+        $count = static::getEloquentQuery()->where('status', 'baru')->count();
 
         return $count > 0 ? (string) $count : null;
     }

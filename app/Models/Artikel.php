@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Mews\Purifier\Facades\Purifier;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -40,6 +41,12 @@ class Artikel extends Model
 
             if ($artikel->isDirty('status') && $artikel->status === 'published' && blank($artikel->published_at)) {
                 $artikel->published_at = now();
+            }
+
+            if ($artikel->isDirty('konten') && filled($artikel->konten)) {
+                // Konten dirender mentah (unescaped) di halaman publik, jadi harus
+                // dibersihkan dari tag/atribut berbahaya sebelum disimpan.
+                $artikel->konten = Purifier::clean($artikel->konten);
             }
         });
     }

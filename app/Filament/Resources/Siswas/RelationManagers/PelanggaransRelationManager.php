@@ -9,12 +9,13 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PelanggaransRelationManager extends RelationManager
 {
@@ -68,6 +69,15 @@ class PelanggaransRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                $konselorId = auth()->user()?->scopedKonselorId();
+
+                if ($konselorId) {
+                    $query->where('konselor_id', $konselorId);
+                }
+
+                return $query;
+            })
             ->recordTitleAttribute('deskripsi')
             ->columns([
                 TextColumn::make('tanggal_kejadian')

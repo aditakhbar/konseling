@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SiswaResource extends Resource
 {
@@ -29,6 +30,23 @@ class SiswaResource extends Resource
     protected static ?string $modelLabel = 'Siswa';
 
     protected static ?string $pluralModelLabel = 'Siswa';
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $konselorId = auth()->user()?->scopedKonselorId();
+
+        if ($konselorId) {
+            // Guru BK hanya melihat siswa yang pernah punya sesi konseling,
+            // pelanggaran, atau chat dengan dirinya sendiri.
+            $query->where(fn (Builder $q) => $q
+                ->whereHas('sesiKonselings', fn (Builder $sq) => $sq->where('konselor_id', $konselorId))
+                ->orWhereHas('pelanggarans', fn (Builder $sq) => $sq->where('konselor_id', $konselorId))
+                ->orWhereHas('chatThreads', fn (Builder $sq) => $sq->where('konselor_id', $konselorId)));
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {

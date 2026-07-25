@@ -46,7 +46,7 @@ class FrontendController extends Controller
         $data = $request->validate([
             'kategori_masalah' => ['required', 'string', Rule::exists(KategoriMasalah::class, 'nama')],
             'keluhan' => ['required', 'string', 'max:2000'],
-            'kontak_wa' => ['required', 'string', 'max:30'],
+            'kontak_wa' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,30}$/'],
             'jadwal_diinginkan' => ['nullable', 'date'],
         ]);
 
