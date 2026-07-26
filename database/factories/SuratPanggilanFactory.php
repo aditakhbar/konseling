@@ -28,7 +28,12 @@ class SuratPanggilanFactory extends Factory
                 'Pemanggilan Orang Tua/Wali Terkait Pelanggaran Tata Tertib',
                 'Pemanggilan Orang Tua/Wali Terkait Perkembangan Belajar Siswa',
             ]),
-            'keterangan' => fake()->optional()->sentence(12),
+            'keterangan' => fake()->optional()->randomElement([
+                'Mohon kehadiran orang tua/wali untuk membahas perkembangan siswa.',
+                'Pertemuan membahas tindak lanjut atas pelanggaran yang dilakukan siswa.',
+                'Diharapkan orang tua/wali dapat hadir tepat waktu sesuai jadwal.',
+                'Pertemuan bersifat penting untuk kelancaran proses pembinaan siswa.',
+            ]),
             'tanggal_surat' => fake()->dateTimeBetween('-1 month', 'now'),
             'tanggal_pertemuan' => fake()->dateTimeBetween('now', '+2 weeks'),
             'status' => fake()->randomElement(['belum_dikirim', 'terkirim', 'hadir', 'tidak_hadir']),

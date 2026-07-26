@@ -18,7 +18,7 @@ class KonselorFactory extends Factory
     public function definition(): array
     {
         return [
-            'nama' => fake()->name().', S.Pd',
+            'nama' => fake('id_ID')->firstName().' '.fake('id_ID')->lastName().', S.Pd',
             'nip' => fake()->unique()->numerify('19########0#001'),
             'no_hp' => fake()->numerify('08##########'),
             'bidang_keahlian' => fake()->randomElement(['Bimbingan Pribadi-Sosial', 'Bimbingan Akademik', 'Bimbingan Karier']),

@@ -22,7 +22,7 @@ class KelasFactory extends Factory
         return [
             'nama_kelas' => $tingkat.'-'.fake()->unique()->randomLetter(),
             'tingkat' => $tingkat,
-            'wali_kelas' => fake()->name().', S.Pd',
+            'wali_kelas' => fake('id_ID')->firstName().' '.fake('id_ID')->lastName().', S.Pd',
         ];
     }
 }
