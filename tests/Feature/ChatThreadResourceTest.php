@@ -92,14 +92,14 @@ class ChatThreadResourceTest extends TestCase
             ->assertSee('Halo bu, saya mau curhat.');
     }
 
-    public function test_konselor_dapat_membalas_chat_dan_otomatis_mengklaim_thread(): void
+    public function test_konselor_dapat_membalas_chat_dan_status_berubah_jadi_ditangani(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
         $guruBk->assignRole('Guru BK');
 
-        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru']);
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru', 'konselor_id' => $konselor->id]);
         $thread->messages()->create(['sender_type' => Siswa::class, 'sender_id' => $this->siswa->id, 'message' => 'Halo bu']);
 
         Livewire::actingAs($guruBk)
@@ -127,8 +127,8 @@ class ChatThreadResourceTest extends TestCase
     public function test_konselor_lain_tidak_melihat_thread_yang_sudah_diklaim_konselor_lain(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
-        $konselorA = Konselor::create(['nama' => 'Konselor A', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
-        $konselorB = Konselor::create(['nama' => 'Konselor B', 'nip' => '2', 'no_hp' => '2', 'bidang_keahlian' => 'Umum']);
+        $konselorA = Konselor::create(['nama' => 'Konselor A', 'nip' => '1', 'no_hp' => '1']);
+        $konselorB = Konselor::create(['nama' => 'Konselor B', 'nip' => '2', 'no_hp' => '2']);
         $guruB = User::factory()->create(['konselor_id' => $konselorB->id]);
         $guruB->assignRole('Guru BK');
 
@@ -142,31 +142,18 @@ class ChatThreadResourceTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_guru_bk_membuka_form_edit_thread_konselor_otomatis_terisi_dirinya(): void
+    public function test_form_edit_menampilkan_nama_konselor_penanggung_jawab(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
         $guruBk->assignRole('Guru BK');
 
-        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru']);
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru', 'konselor_id' => $konselor->id]);
 
         Livewire::actingAs($guruBk)
             ->test(EditChatThread::class, ['record' => $thread->id])
-            ->assertFormSet(['konselor_id' => $konselor->id]);
+            ->assertFormSet(['konselor' => ['nama' => 'Bu Siti']]);
     }
 
-    public function test_konselor_tetap_melihat_thread_yang_belum_diklaim_siapapun(): void
-    {
-        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
-        $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
-        $guruBk->assignRole('Guru BK');
-
-        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru']);
-
-        $this->actingAs($guruBk);
-
-        $this->assertSame(1, ChatThreadResource::getEloquentQuery()->where('id', $thread->id)->count());
-    }
 }

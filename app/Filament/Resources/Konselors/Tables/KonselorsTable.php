@@ -18,10 +18,13 @@ class KonselorsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('nip')
+                    ->label('NIP')
                     ->searchable(),
                 TextColumn::make('no_hp')
+                    ->label('No. HP')
                     ->searchable(),
-                TextColumn::make('bidang_keahlian')
+                TextColumn::make('jadwal')
+                    ->label('Jadwal Piket')
                     ->searchable(),
                 TextColumn::make('created_at')
                     ->dateTime()

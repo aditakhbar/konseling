@@ -50,7 +50,6 @@ class MessagesRelationManager extends RelationManager
         ]);
 
         $thread->update([
-            'konselor_id' => $thread->konselor_id ?? Auth::user()?->konselor_id,
             'status' => 'ditangani',
             'last_message_at' => now(),
         ]);

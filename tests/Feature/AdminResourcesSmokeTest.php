@@ -62,7 +62,6 @@ class AdminResourcesSmokeTest extends TestCase
                 'nama' => 'Bu Siti',
                 'nip' => '123456',
                 'no_hp' => '0812',
-                'bidang_keahlian' => 'Umum',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -120,7 +119,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         KategoriMasalah::create(['nama' => 'akademik']);
 
         Livewire::test(CreateSesiKonseling::class)
@@ -142,7 +141,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
 
         Livewire::test(CreatePelanggaran::class)
             ->fillForm([
@@ -165,7 +164,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         $pelanggaran = Pelanggaran::create([
             'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
             'tanggal_kejadian' => now(), 'kategori' => 'ringan',
@@ -193,7 +192,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         $surat = SuratPanggilan::create([
             'nomor_surat' => 'SP-001/BK/2026', 'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
             'perihal' => 'Pemanggilan Orang Tua/Wali', 'tanggal_surat' => now(), 'status' => 'belum_dikirim',
@@ -209,7 +208,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Budi Tester', 'nisn' => '1', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
         $pelanggaran = Pelanggaran::create([
             'siswa_id' => $siswa->id, 'konselor_id' => $konselor->id,
             'tanggal_kejadian' => now(), 'kategori' => 'ringan',
@@ -226,7 +225,7 @@ class AdminResourcesSmokeTest extends TestCase
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
         $role = Role::where('name', 'Guru BK')->first();
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
 
         Livewire::test(CreateUser::class)
             ->fillForm([

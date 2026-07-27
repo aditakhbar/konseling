@@ -102,11 +102,13 @@
                                 {{ strtoupper(substr($konselor->nama, 0, 1)) }}
                             </div>
                             <h3 class="mt-4 font-semibold text-gray-900">{{ $konselor->nama }}</h3>
-                            <p class="mt-1 text-sm text-emerald-700">
-                                {{ $konselor->bidang_keahlian ?? 'Guru BK' }}
-                            </p>
                             @if ($konselor->nip)
                                 <p class="mt-1 text-xs text-gray-400">NIP. {{ $konselor->nip }}</p>
+                            @endif
+                            @if ($konselor->jadwal)
+                                <p class="mt-2 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                                    {{ $konselor->jadwal }}
+                                </p>
                             @endif
                         </div>
                     @endforeach

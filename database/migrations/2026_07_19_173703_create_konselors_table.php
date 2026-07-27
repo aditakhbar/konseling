@@ -16,7 +16,6 @@ return new class extends Migration
             $table->string('nama');
             $table->string('nip')->nullable()->unique();
             $table->string('no_hp')->nullable();
-            $table->string('bidang_keahlian')->nullable();
             $table->timestamps();
         });
     }

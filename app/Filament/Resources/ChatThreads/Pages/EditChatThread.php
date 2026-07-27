@@ -32,6 +32,7 @@ class EditChatThread extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['siswa'] = ['nama' => $this->getRecord()->siswa?->nama];
+        $data['konselor'] = ['nama' => $this->getRecord()->konselor?->nama];
 
         return $data;
     }

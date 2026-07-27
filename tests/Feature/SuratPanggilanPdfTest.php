@@ -25,8 +25,8 @@ class SuratPanggilanPdfTest extends TestCase
     {
         parent::setUp();
 
-        $this->konselorA = Konselor::create(['nama' => 'Konselor A', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
-        $this->konselorB = Konselor::create(['nama' => 'Konselor B', 'nip' => '2', 'no_hp' => '2', 'bidang_keahlian' => 'Umum']);
+        $this->konselorA = Konselor::create(['nama' => 'Konselor A', 'nip' => '1', 'no_hp' => '1']);
+        $this->konselorB = Konselor::create(['nama' => 'Konselor B', 'nip' => '2', 'no_hp' => '2']);
 
         $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
         $siswa = Siswa::create(['nama' => 'Siswa Test', 'nisn' => '111', 'jenis_kelamin' => 'L', 'kelas_id' => $kelas->id]);

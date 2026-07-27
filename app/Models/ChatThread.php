@@ -19,6 +19,12 @@ class ChatThread extends Model
      */
     public const MAX_PENDING_MESSAGES = 3;
 
+    /**
+     * Hours of inactivity after which a thread is considered expired: the
+     * siswa must pick a konselor again to start a fresh conversation.
+     */
+    public const EXPIRY_HOURS = 24;
+
     protected $fillable = [
         'siswa_id',
         'konselor_id',
@@ -61,6 +67,13 @@ class ChatThread extends Model
     public function canSiswaSendMessage(): bool
     {
         return $this->pendingSiswaMessagesCount() < self::MAX_PENDING_MESSAGES;
+    }
+
+    public function isExpired(): bool
+    {
+        $reference = $this->last_message_at ?? $this->created_at;
+
+        return $reference !== null && $reference->lt(now()->subHours(self::EXPIRY_HOURS));
     }
 
     public function getActivitylogOptions(): LogOptions

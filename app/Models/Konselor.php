@@ -16,7 +16,7 @@ class Konselor extends Model
         'nama',
         'nip',
         'no_hp',
-        'bidang_keahlian',
+        'jadwal',
     ];
 
     public function sesiKonselings(): HasMany

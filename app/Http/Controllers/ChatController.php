@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChatThread;
+use App\Models\Konselor;
 use App\Models\Siswa;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,16 @@ class ChatController extends Controller
 {
     public function index(): View
     {
-        $thread = $this->resolveThread();
+        /** @var Siswa $siswa */
+        $siswa = Auth::guard('siswa')->user();
+
+        $thread = $this->findThread($siswa);
+
+        if (! $thread) {
+            return view('frontend.chat-pilih-konselor', [
+                'konselors' => Konselor::orderBy('nama')->get(),
+            ]);
+        }
 
         $this->markRepliesAsRead($thread);
 
@@ -26,7 +36,14 @@ class ChatController extends Controller
 
     public function messages(): View
     {
-        $thread = $this->resolveThread();
+        /** @var Siswa $siswa */
+        $siswa = Auth::guard('siswa')->user();
+
+        $thread = $this->findThread($siswa);
+
+        if (! $thread) {
+            abort(404);
+        }
 
         $this->markRepliesAsRead($thread);
 
@@ -35,15 +52,16 @@ class ChatController extends Controller
         ]);
     }
 
-    private function resolveThread(): ChatThread
+    /**
+     * Cari thread siswa yang masih aktif. Thread yang sudah lebih dari
+     * ChatThread::EXPIRY_HOURS tanpa aktivitas dianggap kedaluwarsa, siswa
+     * perlu memilih konselor lagi untuk memulai percakapan baru.
+     */
+    private function findThread(Siswa $siswa): ?ChatThread
     {
-        /** @var Siswa $siswa */
-        $siswa = Auth::guard('siswa')->user();
+        $thread = ChatThread::where('siswa_id', $siswa->id)->latest('id')->first();
 
-        return ChatThread::firstOrCreate(
-            ['siswa_id' => $siswa->id],
-            ['status' => 'baru']
-        );
+        return ($thread && ! $thread->isExpired()) ? $thread : null;
     }
 
     private function markRepliesAsRead(ChatThread $thread): void
@@ -59,11 +77,24 @@ class ChatController extends Controller
         /** @var Siswa $siswa */
         $siswa = Auth::guard('siswa')->user();
 
+        $thread = $this->findThread($siswa);
+
         $data = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
+            'konselor_id' => [$thread ? 'nullable' : 'required', 'exists:konselors,id'],
         ]);
 
-        $thread = $this->resolveThread();
+        if (! $thread) {
+            ChatThread::where('siswa_id', $siswa->id)
+                ->where('status', '!=', 'selesai')
+                ->update(['status' => 'selesai']);
+
+            $thread = ChatThread::create([
+                'siswa_id' => $siswa->id,
+                'konselor_id' => $data['konselor_id'],
+                'status' => 'baru',
+            ]);
+        }
 
         if (! $thread->canSiswaSendMessage()) {
             $message = 'Anda sudah mengirim '.ChatThread::MAX_PENDING_MESSAGES.' pesan berturut-turut. Mohon tunggu balasan Guru BK terlebih dahulu sebelum mengirim pesan lagi.';

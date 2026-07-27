@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ChatThread;
+use App\Models\Konselor;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,14 +27,101 @@ class ChatTest extends TestCase
             ->assertRedirect(route('password.edit'));
     }
 
+    public function test_halaman_chat_menampilkan_pilihan_konselor_jika_belum_ada_thread(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create(['nama' => 'Bu Rahmi']);
+
+        $this->actingAs($siswa, 'siswa')
+            ->get(route('chat'))
+            ->assertOk()
+            ->assertSee('Pilih Guru BK')
+            ->assertSee('Bu Rahmi');
+    }
+
+    public function test_thread_lebih_dari_24_jam_tidak_aktif_dianggap_kedaluwarsa(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
+
+        ChatThread::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselor->id,
+            'status' => 'ditangani',
+            'last_message_at' => now()->subHours(25),
+        ]);
+
+        $this->actingAs($siswa, 'siswa')
+            ->get(route('chat'))
+            ->assertOk()
+            ->assertSee('Pilih Guru BK');
+    }
+
+    public function test_thread_kurang_dari_24_jam_tidak_aktif_masih_dianggap_aktif(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
+
+        ChatThread::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselor->id,
+            'status' => 'ditangani',
+            'last_message_at' => now()->subHours(23),
+        ]);
+
+        $this->actingAs($siswa, 'siswa')
+            ->get(route('chat'))
+            ->assertOk()
+            ->assertDontSee('Pilih Guru BK');
+    }
+
+    public function test_kirim_pesan_setelah_thread_lama_kedaluwarsa_membuat_thread_baru_dan_menutup_yang_lama(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselorLama = Konselor::factory()->create();
+        $konselorBaru = Konselor::factory()->create();
+
+        $threadLama = ChatThread::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselorLama->id,
+            'status' => 'ditangani',
+            'last_message_at' => now()->subHours(25),
+        ]);
+
+        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), [
+            'message' => 'Halo lagi bu, mau curhat lagi.',
+            'konselor_id' => $konselorBaru->id,
+        ])->assertRedirect(route('chat'));
+
+        $this->assertSame('selesai', $threadLama->fresh()->status);
+
+        $threadBaru = ChatThread::where('siswa_id', $siswa->id)->latest('id')->first();
+        $this->assertNotSame($threadLama->id, $threadBaru->id);
+        $this->assertSame($konselorBaru->id, $threadBaru->konselor_id);
+        $this->assertSame('baru', $threadBaru->status);
+    }
+
+    public function test_konselor_id_wajib_diisi_saat_memulai_chat_pertama_kali(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+
+        $this->actingAs($siswa, 'siswa')
+            ->post(route('chat.store'), ['message' => 'Halo bu, saya mau curhat.'])
+            ->assertSessionHasErrors('konselor_id');
+
+        $this->assertDatabaseCount('chat_threads', 0);
+    }
+
     public function test_siswa_dapat_mengirim_pesan_dan_thread_otomatis_dibuat(): void
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
         $this->assertDatabaseCount('chat_threads', 0);
 
         $response = $this->actingAs($siswa, 'siswa')->post(route('chat.store'), [
             'message' => 'Halo bu, saya mau curhat.',
+            'konselor_id' => $konselor->id,
         ]);
 
         $response->assertRedirect(route('chat'));
@@ -41,6 +129,7 @@ class ChatTest extends TestCase
         $thread = ChatThread::firstWhere('siswa_id', $siswa->id);
         $this->assertNotNull($thread);
         $this->assertSame('baru', $thread->status);
+        $this->assertSame($konselor->id, $thread->konselor_id);
 
         $this->assertDatabaseHas('chat_messages', [
             'chat_thread_id' => $thread->id,
@@ -53,8 +142,9 @@ class ChatTest extends TestCase
     public function test_pesan_kedua_siswa_masuk_ke_thread_yang_sama(): void
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
-        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan pertama']);
+        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan pertama', 'konselor_id' => $konselor->id]);
         $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan kedua']);
 
         $this->assertDatabaseCount('chat_threads', 1);
@@ -65,9 +155,10 @@ class ChatTest extends TestCase
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
         $siswaLain = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
-        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa ini']);
-        $this->actingAs($siswaLain, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa lain']);
+        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa ini', 'konselor_id' => $konselor->id]);
+        $this->actingAs($siswaLain, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa lain', 'konselor_id' => $konselor->id]);
 
         $this->actingAs($siswa, 'siswa')
             ->get(route('chat'))
@@ -92,10 +183,11 @@ class ChatTest extends TestCase
     public function test_siswa_tidak_bisa_spam_lebih_dari_batas_pesan_tanpa_balasan(): void
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
         for ($i = 1; $i <= ChatThread::MAX_PENDING_MESSAGES; $i++) {
             $this->actingAs($siswa, 'siswa')
-                ->post(route('chat.store'), ['message' => "Pesan ke-{$i}"])
+                ->post(route('chat.store'), ['message' => "Pesan ke-{$i}", 'konselor_id' => $konselor->id])
                 ->assertRedirect(route('chat'));
         }
 
@@ -110,9 +202,11 @@ class ChatTest extends TestCase
     public function test_kirim_pesan_via_ajax_mengembalikan_json_tanpa_redirect(): void
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
         $response = $this->actingAs($siswa, 'siswa')->postJson(route('chat.store'), [
             'message' => 'Halo bu, ini lewat AJAX.',
+            'konselor_id' => $konselor->id,
         ]);
 
         $response->assertOk();
@@ -211,9 +305,10 @@ class ChatTest extends TestCase
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
         $siswaLain = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
 
-        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa ini']);
-        $this->actingAs($siswaLain, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa lain']);
+        $this->actingAs($siswa, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa ini', 'konselor_id' => $konselor->id]);
+        $this->actingAs($siswaLain, 'siswa')->post(route('chat.store'), ['message' => 'Pesan milik siswa lain', 'konselor_id' => $konselor->id]);
 
         $this->actingAs($siswa, 'siswa')
             ->get(route('chat.messages'))

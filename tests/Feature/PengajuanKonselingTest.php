@@ -108,7 +108,6 @@ class PengajuanKonselingTest extends TestCase
             'nama' => 'Bu Siti',
             'nip' => '123456',
             'no_hp' => '0812',
-            'bidang_keahlian' => 'Umum',
         ]);
         $kelas = Kelas::create([
             'nama_kelas' => 'X-A',
@@ -153,7 +152,6 @@ class PengajuanKonselingTest extends TestCase
             'nama' => 'Bu Siti',
             'nip' => '123456',
             'no_hp' => '0812',
-            'bidang_keahlian' => 'Umum',
         ]);
         $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
         $guruBk->assignRole('Guru BK');
@@ -252,7 +250,7 @@ class PengajuanKonselingTest extends TestCase
     public function test_riwayat_pengajuan_menampilkan_catatan_guru_bk_dari_sesi_konseling(): void
     {
         $siswa = Siswa::factory()->create(['must_change_password' => false]);
-        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1', 'bidang_keahlian' => 'Umum']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
 
         $sesi = SesiKonseling::create([
             'siswa_id' => $siswa->id,

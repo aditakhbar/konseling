@@ -35,7 +35,7 @@ class ChatThreadResource extends Resource
         $konselorId = auth()->user()?->scopedKonselorId();
 
         if ($konselorId) {
-            $query->where(fn (Builder $q) => $q->where('konselor_id', $konselorId)->orWhereNull('konselor_id'));
+            $query->where('konselor_id', $konselorId);
         }
 
         return $query;
