@@ -18,6 +18,7 @@ class SuratPanggilanForm
         return $schema
             ->components([
                 TextInput::make('nomor_surat')
+                    ->label('No. Surat')
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->helperText('Contoh format: SP-001/BK/' . now()->format('Y')),

@@ -83,7 +83,7 @@
                     </details>
                 @else
                     <a href="{{ route('login') }}"
-                       class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-emerald-950 hover:bg-amber-300">
+                       class="rounded border border-white/30 px-4 py-2 text-sm font-medium text-white transition-colors hover:border-amber-400 hover:text-amber-400">
                         Login Siswa
                     </a>
                 @endauth

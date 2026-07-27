@@ -22,6 +22,7 @@ class SiswasTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('nisn')
+                    ->label('NISN')
                     ->searchable(),
                 TextColumn::make('jenis_kelamin')
                     ->badge()

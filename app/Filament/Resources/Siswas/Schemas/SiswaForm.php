@@ -15,6 +15,7 @@ class SiswaForm
                 TextInput::make('nama')
                     ->required(),
                 TextInput::make('nisn')
+                    ->label('NISN')
                     ->required()
                     ->unique(ignoreRecord: true),
                 Select::make('jenis_kelamin')

@@ -21,6 +21,7 @@ class PengajuanKonselingsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('nisn')
+                    ->label('NISN')
                     ->searchable(),
                 TextColumn::make('kelas')
                     ->searchable(),

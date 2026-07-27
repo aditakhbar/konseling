@@ -17,7 +17,8 @@ class PengajuanKonselingForm
             ->components([
                 TextInput::make('nama')
                     ->required(),
-                TextInput::make('nisn'),
+                TextInput::make('nisn')
+                    ->label('NISN'),
                 TextInput::make('kelas'),
                 Select::make('kategori_masalah')
                     ->options(fn (): array => KategoriMasalah::orderBy('nama')->pluck('nama', 'nama')->map(fn (string $nama): string => ucfirst($nama))->all())
