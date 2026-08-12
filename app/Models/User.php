@@ -62,7 +62,38 @@ class User extends Authenticatable implements FilamentUser
         return $this->belongsTo(Konselor::class);
     }
 
+    /**
+     * ID konselor yang membatasi visibilitas data untuk akun ini, atau null
+     * jika akun ini (Admin) tidak dibatasi sama sekali.
+     *
+     * Akun Guru BK yang belum ditautkan ke record Konselor manapun
+     * mengembalikan 0 (bukan null) agar tetap dibatasi — tidak melihat
+     * apa pun — alih-alih diperlakukan sama seperti Admin.
+     */
     public function scopedKonselorId(): ?int
+    {
+        if ($this->hasRole('Admin')) {
+            return null;
+        }
+
+        return $this->konselor_id ?? 0;
+    }
+
+    /**
+     * ID konselor yang mengunci field konselor_id pada form pembuatan data
+     * (Sesi Konseling, Pelanggaran, Surat Panggilan, dst) ke identitas Guru
+     * BK yang login, atau null jika field itu boleh dipilih bebas — baik
+     * karena akun ini Admin, maupun karena belum ditautkan ke konselor
+     * manapun sehingga tidak ada nilai identitas yang bisa dikunci.
+     *
+     * Jangan pakai method ini untuk membatasi visibilitas/query data —
+     * pakai scopedKonselorId() untuk itu. Keduanya sengaja berbeda: yang
+     * ini boleh "tidak mengunci apa-apa" untuk akun belum tertaut (supaya
+     * form tidak mengirim FK palsu dan gagal dengan error mentah), sedangkan
+     * scopedKonselorId() harus tetap membatasi akun itu agar tidak melihat
+     * data siapa pun.
+     */
+    public function lockedKonselorId(): ?int
     {
         return $this->hasRole('Admin') ? null : $this->konselor_id;
     }

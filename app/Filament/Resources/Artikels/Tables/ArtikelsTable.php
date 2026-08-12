@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Artikels\Tables;
 
+use App\Models\Artikel;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -28,8 +29,18 @@ class ArtikelsTable
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => $state === 'published' ? 'Terbit' : 'Draft')
-                    ->color(fn (string $state): string => $state === 'published' ? 'success' : 'gray'),
+                    // status='published' tidak berarti sudah live — bisa saja
+                    // masih terjadwal di masa depan (lihat Artikel::isPublished()).
+                    ->formatStateUsing(fn (Artikel $record): string => match (true) {
+                        $record->status !== 'published' => 'Draft',
+                        $record->isPublished() => 'Terbit',
+                        default => 'Terjadwal',
+                    })
+                    ->color(fn (Artikel $record): string => match (true) {
+                        $record->status !== 'published' => 'gray',
+                        $record->isPublished() => 'success',
+                        default => 'warning',
+                    }),
                 TextColumn::make('published_at')
                     ->label('Diterbitkan')
                     ->dateTime('d M Y, H:i')

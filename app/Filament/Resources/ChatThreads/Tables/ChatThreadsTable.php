@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ChatThreads\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -14,6 +15,14 @@ class ChatThreadsTable
     {
         return $table
             ->columns([
+                IconColumn::make('has_unread_siswa_messages')
+                    ->label('')
+                    ->boolean()
+                    ->trueIcon('heroicon-s-envelope')
+                    ->falseIcon('heroicon-o-envelope-open')
+                    ->trueColor('danger')
+                    ->falseColor('gray')
+                    ->tooltip(fn (bool $state): string => $state ? 'Ada pesan siswa belum dibaca' : 'Semua pesan sudah dibaca'),
                 TextColumn::make('siswa.nama')
                     ->label('Siswa')
                     ->searchable()

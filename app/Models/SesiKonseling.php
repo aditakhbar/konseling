@@ -28,6 +28,13 @@ class SesiKonseling extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::deleting(function (SesiKonseling $sesi) {
+            PengajuanKonseling::releaseFromSesi($sesi->id);
+        });
+    }
+
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class);

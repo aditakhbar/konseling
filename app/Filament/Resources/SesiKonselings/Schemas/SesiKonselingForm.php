@@ -21,8 +21,8 @@ class SesiKonselingForm
                     ->required(),
                 Select::make('konselor_id')
                     ->relationship('konselor', 'nama')
-                    ->default(fn () => auth()->user()?->scopedKonselorId())
-                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->default(fn () => auth()->user()?->lockedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->lockedKonselorId()))
                     ->dehydrated()
                     ->searchable()
                     ->preload()

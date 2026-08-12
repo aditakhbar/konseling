@@ -52,6 +52,27 @@ class PengajuanKonseling extends Model
         });
     }
 
+    /**
+     * Kembalikan pengajuan yang terhubung ke sesi konseling ini (lewat
+     * sesi_konseling_id) ke status "baru" dan lepaskan tautannya. Dipakai
+     * saat SesiKonseling dihapus — baik langsung, maupun cascade lewat
+     * penghapusan Konselor — supaya pengajuan yang tadinya sudah
+     * ditindaklanjuti tidak nyangkut selamanya di status "ditindaklanjuti"
+     * dengan sesi_konseling_id yang sudah tidak ada (nullOnDelete() di DB
+     * cuma meng-null-kan kolomnya, tidak lewat event Eloquent).
+     *
+     * @param  int|array<int>  $sesiKonselingIds
+     */
+    public static function releaseFromSesi(int|array $sesiKonselingIds): void
+    {
+        static::whereIn('sesi_konseling_id', (array) $sesiKonselingIds)
+            ->get()
+            ->each(fn (self $pengajuan) => $pengajuan->update([
+                'sesi_konseling_id' => null,
+                'status' => 'baru',
+            ]));
+    }
+
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class);

@@ -20,7 +20,10 @@ class PengajuanPerluTindakLanjutWidget extends BaseWidget
     {
         return $table
             ->query(
-                PengajuanKonseling::query()
+                // Pakai scoping yang sama persis dengan PengajuanKonselingResource
+                // (bukan whereIn(status) polos) supaya "diproses" yang sudah
+                // terhubung ke sesi konselor lain tidak ikut nongol di sini.
+                PengajuanKonselingResource::getEloquentQuery()
                     ->whereIn('status', ['baru', 'diproses'])
                     ->latest()
             )

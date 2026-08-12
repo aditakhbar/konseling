@@ -39,7 +39,12 @@ class Artikel extends Model
                 $artikel->slug = static::generateUniqueSlug($artikel->judul, $artikel->id);
             }
 
-            if ($artikel->isDirty('status') && $artikel->status === 'published' && blank($artikel->published_at)) {
+            // Tidak dibatasi isDirty('status') dengan sengaja: kalau admin edit
+            // artikel yang statusnya sudah 'published' lalu mengosongkan field
+            // "Jadwal Terbit" tanpa menyentuh status, published_at tetap harus
+            // terisi — kalau tidak, artikel diam-diam ke-unpublish (isPublished()
+            // jadi false) tanpa ada indikasi apa pun ke admin.
+            if ($artikel->status === 'published' && blank($artikel->published_at)) {
                 $artikel->published_at = now();
             }
 
@@ -71,7 +76,15 @@ class Artikel extends Model
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published');
+        // published_at dipakai admin untuk menjadwalkan tayang di masa depan,
+        // jadi status 'published' saja belum cukup — artikel yang jadwalnya
+        // belum tiba tetap harus disembunyikan dari publik.
+        return $query->where('status', 'published')->where('published_at', '<=', now());
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published' && $this->published_at !== null && $this->published_at->lessThanOrEqualTo(now());
     }
 
     public function getRouteKeyName(): string

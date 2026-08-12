@@ -8,6 +8,7 @@ use App\Filament\Resources\ChatThreads\RelationManagers\MessagesRelationManager;
 use App\Filament\Resources\ChatThreads\Schemas\ChatThreadForm;
 use App\Filament\Resources\ChatThreads\Tables\ChatThreadsTable;
 use App\Models\ChatThread;
+use App\Models\Siswa;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -31,10 +32,14 @@ class ChatThreadResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->withCount('messages');
+        $query = parent::getEloquentQuery()
+            ->withCount('messages')
+            ->withExists(['messages as has_unread_siswa_messages' => fn (Builder $q) => $q
+                ->where('sender_type', Siswa::class)
+                ->whereNull('read_at')]);
         $konselorId = auth()->user()?->scopedKonselorId();
 
-        if ($konselorId) {
+        if ($konselorId !== null) {
             $query->where('konselor_id', $konselorId);
         }
 
@@ -43,7 +48,15 @@ class ChatThreadResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getEloquentQuery()->where('status', 'baru')->count();
+        // Dihitung dari pesan siswa yang belum dibaca staf, bukan cuma
+        // status "baru" — supaya thread yang sudah "ditangani" tapi dapat
+        // balasan susulan dari siswa tetap ikut ke-badge, bukan cuma thread
+        // yang belum pernah disentuh sama sekali.
+        $count = static::getEloquentQuery()
+            ->whereHas('messages', fn (Builder $q) => $q
+                ->where('sender_type', Siswa::class)
+                ->whereNull('read_at'))
+            ->count();
 
         return $count > 0 ? (string) $count : null;
     }

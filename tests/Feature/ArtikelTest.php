@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Artikels\Pages\CreateArtikel;
+use App\Filament\Resources\Artikels\Pages\ListArtikels;
 use App\Models\Artikel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,6 +35,41 @@ class ArtikelTest extends TestCase
         $response->assertOk()
             ->assertSee('Tips Mengelola Stres Ujian')
             ->assertDontSee('Draft Belum Siap');
+    }
+
+    public function test_artikel_terjadwal_di_masa_depan_belum_tayang(): void
+    {
+        $artikel = Artikel::create([
+            'judul' => 'Artikel Terjadwal',
+            'konten' => 'Isi artikel yang baru tayang besok.',
+            'status' => 'published',
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get(route('artikel.index'))
+            ->assertOk()
+            ->assertDontSee('Artikel Terjadwal');
+
+        $this->get(route('artikel.show', $artikel))->assertNotFound();
+    }
+
+    public function test_daftar_admin_menandai_artikel_terjadwal_beda_dari_yang_sudah_terbit(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $sudahTerbit = Artikel::create([
+            'judul' => 'Sudah Terbit', 'konten' => 'Isi.', 'status' => 'published', 'published_at' => now()->subDay(),
+        ]);
+        $terjadwal = Artikel::create([
+            'judul' => 'Masih Terjadwal', 'konten' => 'Isi.', 'status' => 'published', 'published_at' => now()->addDay(),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListArtikels::class)
+            ->assertTableColumnFormattedStateSet('status', 'Terbit', record: $sudahTerbit)
+            ->assertTableColumnFormattedStateSet('status', 'Terjadwal', record: $terjadwal);
     }
 
     public function test_artikel_draft_tidak_bisa_diakses_publik(): void
@@ -103,5 +139,62 @@ class ArtikelTest extends TestCase
             'slug' => 'mengenal-layanan-bk',
             'status' => 'published',
         ]);
+    }
+
+    public function test_slug_manual_yang_bentrok_ditolak_dengan_error_validasi_bukan_crash(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        Artikel::create([
+            'judul' => 'Artikel Pertama',
+            'slug' => 'artikel-unik',
+            'konten' => 'Isi.',
+            'status' => 'draft',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(CreateArtikel::class)
+            ->fillForm([
+                'judul' => 'Artikel Kedua',
+                'slug' => 'artikel-unik',
+                'konten' => 'Isi lain.',
+                'penulis' => 'Tim BK',
+                'status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['slug' => 'unique']);
+
+        $this->assertSame(1, Artikel::where('slug', 'artikel-unik')->count());
+    }
+
+    public function test_admin_bisa_menjadwalkan_artikel_tayang_di_masa_depan_lewat_form(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $jadwalTayang = now()->addDays(3)->startOfMinute();
+
+        Livewire::actingAs($admin)
+            ->test(CreateArtikel::class)
+            ->fillForm([
+                'judul' => 'Artikel Terjadwal Lewat Form',
+                'konten' => 'Isi artikel yang dijadwalkan lewat form admin.',
+                'penulis' => 'Tim BK',
+                'status' => 'published',
+                'published_at' => $jadwalTayang->format('Y-m-d H:i:s'),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $artikel = Artikel::where('judul', 'Artikel Terjadwal Lewat Form')->first();
+
+        $this->assertNotNull($artikel);
+        $this->assertTrue($jadwalTayang->equalTo($artikel->published_at));
+        $this->assertFalse($artikel->isPublished());
+
+        $this->get(route('artikel.show', $artikel))->assertNotFound();
     }
 }

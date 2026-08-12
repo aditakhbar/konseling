@@ -12,8 +12,10 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,9 +36,19 @@ class PengajuanKonselingActions
                     ->label('Siswa Terdaftar')
                     ->options(fn () => Siswa::orderBy('nama')->pluck('nama', 'id'))
                     ->default(fn (PengajuanKonseling $record) => $record->siswa_id)
+                    // Kalau pengajuan ini sudah pasti berasal dari akun siswa
+                    // yang login (siswa_id sudah terisi), kunci field-nya —
+                    // jangan biarkan staf iseng ganti ke siswa lain dan salah
+                    // atribusi kasus. Cuma bisa dipilih bebas kalau memang
+                    // belum jelas siapa pengaju-nya (siswa_id masih kosong,
+                    // misal pengajuan lama/manual).
+                    ->disabled(fn (PengajuanKonseling $record) => filled($record->siswa_id))
+                    ->dehydrated()
                     ->searchable()
                     ->live()
-                    ->helperText('Kosongkan jika siswa belum terdaftar, lalu isi data siswa baru di bawah.'),
+                    ->helperText(fn (PengajuanKonseling $record) => filled($record->siswa_id)
+                        ? 'Pengajuan ini sudah terhubung ke akun siswa yang login, tidak bisa diganti ke siswa lain.'
+                        : 'Kosongkan jika siswa belum terdaftar, lalu isi data siswa baru di bawah.'),
                 TextInput::make('siswa_nama')
                     ->label('Nama Siswa Baru')
                     ->default(fn (PengajuanKonseling $record) => $record->nama)
@@ -46,7 +58,15 @@ class PengajuanKonselingActions
                     ->label('NISN')
                     ->default(fn (PengajuanKonseling $record) => $record->nisn)
                     ->required(fn (Get $get) => blank($get('siswa_id')))
-                    ->visible(fn (Get $get) => blank($get('siswa_id'))),
+                    ->visible(fn (Get $get) => blank($get('siswa_id')))
+                    // Kolom siswas.nisn unik di database — tanpa validasi ini,
+                    // NISN yang sudah dipakai siswa lain akan lolos form dan
+                    // baru gagal saat Siswa::create() dengan error SQL mentah.
+                    // ignoreRecord harus false: field ini bukan atribut milik
+                    // $record (PengajuanKonseling), jadi Filament tidak boleh
+                    // coba "kecualikan ID record saat ini" saat query ke
+                    // tabel siswas — itu dua tabel berbeda.
+                    ->unique(table: 'siswas', column: 'nisn', ignoreRecord: false),
                 Select::make('siswa_jenis_kelamin')
                     ->label('Jenis Kelamin')
                     ->options(['L' => 'Laki-laki', 'P' => 'Perempuan'])
@@ -61,8 +81,8 @@ class PengajuanKonselingActions
                 Select::make('konselor_id')
                     ->label('Konselor')
                     ->options(fn () => Konselor::orderBy('nama')->pluck('nama', 'id'))
-                    ->default(fn () => auth()->user()?->scopedKonselorId())
-                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->default(fn () => auth()->user()?->lockedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->lockedKonselorId()))
                     ->dehydrated()
                     ->searchable()
                     ->required(),
@@ -76,33 +96,72 @@ class PengajuanKonselingActions
                     ->columnSpanFull(),
             ])
             ->action(function (array $data, PengajuanKonseling $record): void {
-                DB::transaction(function () use ($data, $record): void {
-                    $siswaId = $data['siswa_id'] ?? null;
+                try {
+                    $sudahDiprosesPihakLain = self::withLockedPendingRecord($record, function (PengajuanKonseling $record) use ($data): void {
+                        // ->disabled() pada field siswa_id cuma pengaman di sisi
+                        // client; kalau pengajuan ini sudah pasti berasal dari
+                        // siswa yang login (siswa_id sudah terisi di record),
+                        // jangan percaya sama sekali nilai yang dikirim client —
+                        // selalu pakai siswa_id asli dari record supaya tidak
+                        // bisa dialihkan ke siswa lain lewat request yang
+                        // dimanipulasi.
+                        $siswaId = $record->siswa_id ?: ($data['siswa_id'] ?? null);
 
-                    if (blank($siswaId)) {
-                        $siswaId = Siswa::create([
-                            'nama' => $data['siswa_nama'],
-                            'nisn' => $data['siswa_nisn'],
-                            'jenis_kelamin' => $data['siswa_jenis_kelamin'],
-                            'kelas_id' => $data['siswa_kelas_id'],
-                        ])->id;
+                        if (blank($siswaId)) {
+                            // ->unique() di field siswa_nisn cuma cek "happy path"
+                            // sesaat form disubmit. Kalau dua pengajuan BEDA
+                            // ditindaklanjuti dengan NISN baru yang sama nyaris
+                            // bersamaan, keduanya bisa lolos cek itu dan baru
+                            // benar-benar ditolak di sini oleh unique constraint
+                            // kolom siswas.nisn — ditangkap di catch block di bawah
+                            // supaya tidak crash dengan error SQL mentah.
+                            $siswaId = Siswa::create([
+                                'nama' => $data['siswa_nama'],
+                                'nisn' => $data['siswa_nisn'],
+                                'jenis_kelamin' => $data['siswa_jenis_kelamin'],
+                                'kelas_id' => $data['siswa_kelas_id'],
+                            ])->id;
+                        }
+
+                        // ->disabled() pada field konselor_id cuma pengaman di sisi
+                        // client; timpa ulang di sini supaya request yang
+                        // dimanipulasi tidak bisa menindaklanjuti atas nama
+                        // konselor lain.
+                        $lockedKonselorId = auth()->user()?->lockedKonselorId();
+                        $konselorId = $lockedKonselorId ?? $data['konselor_id'];
+
+                        $sesi = SesiKonseling::create([
+                            'siswa_id' => $siswaId,
+                            'konselor_id' => $konselorId,
+                            'jadwal' => $data['jadwal'],
+                            'kategori_masalah' => $record->kategori_masalah,
+                            'status' => 'terjadwal',
+                            'catatan' => $data['catatan'] ?? $record->keluhan,
+                        ]);
+
+                        $record->update([
+                            'siswa_id' => $siswaId,
+                            'sesi_konseling_id' => $sesi->id,
+                            'status' => 'ditindaklanjuti',
+                        ]);
+                    });
+                } catch (QueryException $e) {
+                    if (! self::isDuplicateNisn($e)) {
+                        throw $e;
                     }
 
-                    $sesi = SesiKonseling::create([
-                        'siswa_id' => $siswaId,
-                        'konselor_id' => $data['konselor_id'],
-                        'jadwal' => $data['jadwal'],
-                        'kategori_masalah' => $record->kategori_masalah,
-                        'status' => 'terjadwal',
-                        'catatan' => $data['catatan'] ?? $record->keluhan,
-                    ]);
+                    Notification::make()
+                        ->title('NISN sudah dipakai')
+                        ->body('NISN ini baru saja didaftarkan lewat pengajuan lain yang diproses bersamaan. Silakan muat ulang halaman dan periksa kembali datanya.')
+                        ->danger()
+                        ->send();
 
-                    $record->update([
-                        'siswa_id' => $siswaId,
-                        'sesi_konseling_id' => $sesi->id,
-                        'status' => 'ditindaklanjuti',
-                    ]);
-                });
+                    return;
+                }
+
+                if ($sudahDiprosesPihakLain) {
+                    self::notifySudahDiprosesPihakLain();
+                }
             });
     }
 
@@ -120,10 +179,64 @@ class PengajuanKonselingActions
                     ->required(),
             ])
             ->action(function (array $data, PengajuanKonseling $record): void {
-                $record->update([
-                    'status' => 'ditolak',
-                    'catatan_admin' => $data['catatan_admin'],
-                ]);
+                // Dikunci juga sama seperti tindakLanjuti(): kalau "Tolak" dan
+                // "Tindak Lanjuti" diklik nyaris bersamaan pada pengajuan yang
+                // sama, jangan sampai "Tolak" menimpa status pengajuan yang
+                // barusan berhasil dapat sesi_konseling_id dari aksi lain.
+                $sudahDiprosesPihakLain = self::withLockedPendingRecord($record, function (PengajuanKonseling $record) use ($data): void {
+                    $record->update([
+                        'status' => 'ditolak',
+                        'catatan_admin' => $data['catatan_admin'],
+                    ]);
+                });
+
+                if ($sudahDiprosesPihakLain) {
+                    self::notifySudahDiprosesPihakLain();
+                }
             });
+    }
+
+    /**
+     * Kunci baris $record (lockForUpdate, dalam transaksi) dan pastikan
+     * statusnya masih 'baru'/'diproses' sebelum $callback dijalankan.
+     * Dipakai oleh tindakLanjuti() dan tolak() supaya keduanya tidak bisa
+     * saling menimpa saat diklik nyaris bersamaan pada pengajuan yang sama.
+     *
+     * Return true kalau pengajuan sudah keburu diproses pihak lain
+     * ($callback TIDAK dijalankan), false kalau $callback berhasil dijalankan.
+     */
+    private static function withLockedPendingRecord(PengajuanKonseling $record, callable $callback): bool
+    {
+        return DB::transaction(function () use ($record, $callback): bool {
+            $record = PengajuanKonseling::whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($record->status, ['baru', 'diproses'], true)) {
+                return true;
+            }
+
+            $callback($record);
+
+            return false;
+        });
+    }
+
+    private static function notifySudahDiprosesPihakLain(): void
+    {
+        Notification::make()
+            ->title('Pengajuan ini sudah ditindaklanjuti oleh Guru BK lain')
+            ->body('Silakan muat ulang halaman untuk melihat status terbaru.')
+            ->warning()
+            ->send();
+    }
+
+    /**
+     * SQLSTATE 23000 = integrity constraint violation (unique/foreign key).
+     * Satu-satunya penulisan dengan unique constraint di dalam transaksi
+     * tindakLanjuti() adalah siswas.nisn, jadi setiap QueryException dengan
+     * kode ini di titik tersebut dianggap sebagai race NISN duplikat.
+     */
+    private static function isDuplicateNisn(QueryException $e): bool
+    {
+        return $e->getCode() === '23000';
     }
 }

@@ -18,7 +18,7 @@ class ArtikelController extends Controller
 
     public function show(Artikel $artikel): View
     {
-        abort_unless($artikel->status === 'published', 404);
+        abort_unless($artikel->isPublished(), 404);
 
         return view('frontend.artikel.show', [
             'artikel' => $artikel,

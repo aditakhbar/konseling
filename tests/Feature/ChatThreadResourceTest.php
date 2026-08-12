@@ -142,6 +142,67 @@ class ChatThreadResourceTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_guru_bk_yang_belum_ditautkan_konselor_tidak_melihat_thread_siapapun(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $guruBkBelumDitautkan = User::factory()->create(['konselor_id' => null]);
+        $guruBkBelumDitautkan->assignRole('Guru BK');
+
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'baru', 'konselor_id' => $konselor->id]);
+
+        $this->actingAs($guruBkBelumDitautkan);
+
+        $this->assertSame(0, ChatThreadResource::getEloquentQuery()->where('id', $thread->id)->count());
+
+        $this->get(ChatThreadResource::getUrl('edit', ['record' => $thread]))
+            ->assertNotFound();
+    }
+
+    public function test_badge_navigasi_ikut_menghitung_thread_ditangani_yang_dapat_balasan_susulan(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
+        $guruBk->assignRole('Guru BK');
+
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'ditangani', 'konselor_id' => $konselor->id]);
+        // Sudah pernah dibalas (read_at terisi) — bukan pesan baru.
+        $thread->messages()->create(['sender_type' => Siswa::class, 'sender_id' => $this->siswa->id, 'message' => 'Pesan lama', 'read_at' => now()]);
+        $thread->messages()->create(['sender_type' => User::class, 'sender_id' => $guruBk->id, 'message' => 'Balasan lama']);
+
+        $this->actingAs($guruBk);
+        $this->assertNull(ChatThreadResource::getNavigationBadge());
+
+        // Siswa kirim pesan susulan — status tetap "ditangani", tapi ini
+        // harus tetap ke-badge karena belum dibaca staf.
+        $thread->messages()->create(['sender_type' => Siswa::class, 'sender_id' => $this->siswa->id, 'message' => 'Pesan susulan']);
+
+        $this->assertSame('1', ChatThreadResource::getNavigationBadge());
+    }
+
+    public function test_membuka_percakapan_menandai_pesan_siswa_sudah_dibaca_dan_menghilangkan_badge(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $guruBk = User::factory()->create(['konselor_id' => $konselor->id]);
+        $guruBk->assignRole('Guru BK');
+
+        $thread = ChatThread::create(['siswa_id' => $this->siswa->id, 'status' => 'ditangani', 'konselor_id' => $konselor->id]);
+        $thread->messages()->create(['sender_type' => Siswa::class, 'sender_id' => $this->siswa->id, 'message' => 'Pesan susulan']);
+
+        $this->actingAs($guruBk);
+        $this->assertSame('1', ChatThreadResource::getNavigationBadge());
+
+        Livewire::actingAs($guruBk)
+            ->test(MessagesRelationManager::class, [
+                'ownerRecord' => $thread,
+                'pageClass' => EditChatThread::class,
+            ]);
+
+        $this->assertNull(ChatThreadResource::getNavigationBadge());
+    }
+
     public function test_form_edit_menampilkan_nama_konselor_penanggung_jawab(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);

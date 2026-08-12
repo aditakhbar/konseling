@@ -83,6 +83,6 @@ class SiswaAuthController extends Controller
             'must_change_password' => false,
         ]);
 
-        return back()->with('status', 'Password berhasil diganti.');
+        return redirect()->route('layanan')->with('status', 'Password berhasil diganti.');
     }
 }

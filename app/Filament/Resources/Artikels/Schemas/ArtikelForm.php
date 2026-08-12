@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Artikels\Schemas;
 
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -22,6 +23,7 @@ class ArtikelForm
                 TextInput::make('slug')
                     ->helperText('Kosongkan untuk dibuat otomatis dari judul.')
                     ->maxLength(150)
+                    ->unique(ignoreRecord: true)
                     ->columnSpanFull(),
                 TextInput::make('ringkasan')
                     ->label('Ringkasan')
@@ -47,6 +49,11 @@ class ArtikelForm
                     ])
                     ->default('draft')
                     ->required(),
+                DateTimePicker::make('published_at')
+                    ->label('Jadwal Terbit')
+                    ->native(false)
+                    ->displayFormat('d/m/Y H:i')
+                    ->helperText('Kosongkan untuk tayang otomatis begitu status diubah ke "Terbit". Isi tanggal di masa depan untuk menjadwalkan tayang nanti.'),
             ]);
     }
 }

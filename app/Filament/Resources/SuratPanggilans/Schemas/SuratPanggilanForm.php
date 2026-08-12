@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class SuratPanggilanForm
@@ -28,12 +29,18 @@ class SuratPanggilanForm
                     ->searchable()
                     ->preload()
                     ->live()
+                    // pelanggaran_id di bawah cuma menampilkan pelanggaran
+                    // milik siswa yang dipilih di sini — kalau siswa diganti,
+                    // pilihan pelanggaran lama (milik siswa sebelumnya) harus
+                    // ikut dikosongkan, supaya tidak kesimpan surat panggilan
+                    // untuk siswa A yang "terkait pelanggaran" milik siswa B.
+                    ->afterStateUpdated(fn (Set $set) => $set('pelanggaran_id', null))
                     ->required(),
                 Select::make('konselor_id')
                     ->label('Konselor')
                     ->relationship('konselor', 'nama')
-                    ->default(fn () => auth()->user()?->scopedKonselorId())
-                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->default(fn () => auth()->user()?->lockedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->lockedKonselorId()))
                     ->dehydrated()
                     ->searchable()
                     ->preload()

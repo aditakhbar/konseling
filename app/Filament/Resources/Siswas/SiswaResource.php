@@ -36,7 +36,7 @@ class SiswaResource extends Resource
         $query = parent::getEloquentQuery();
         $konselorId = auth()->user()?->scopedKonselorId();
 
-        if ($konselorId) {
+        if ($konselorId !== null) {
             // Guru BK hanya melihat siswa yang pernah punya sesi konseling,
             // pelanggaran, atau chat dengan dirinya sendiri.
             $query->where(fn (Builder $q) => $q

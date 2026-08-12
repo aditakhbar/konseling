@@ -24,8 +24,8 @@ class PelanggaranForm
                 Select::make('konselor_id')
                     ->label('Konselor')
                     ->options(fn () => Konselor::orderBy('nama')->pluck('nama', 'id'))
-                    ->default(fn () => auth()->user()?->scopedKonselorId())
-                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->default(fn () => auth()->user()?->lockedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->lockedKonselorId()))
                     ->dehydrated()
                     ->searchable()
                     ->required(),

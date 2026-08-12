@@ -50,6 +50,18 @@ class Siswa extends Model implements AuthenticatableContract
                 }
             }
         });
+
+        static::deleting(function (Siswa $siswa) {
+            // sesi_konselings.siswa_id pakai cascadeOnDelete(): menghapus
+            // Siswa akan menghapus semua SesiKonseling miliknya langsung
+            // lewat foreign key di database, tanpa lewat event Eloquent
+            // (deleting) milik SesiKonseling satu per satu. Lepaskan dulu
+            // pengajuan yang tertaut ke sesi-sesi itu di sini, sebelum
+            // Siswa (dan cascade-nya) benar-benar terhapus. Lihat juga
+            // Konselor::booted(), yang menangani jalur cascade yang sama
+            // dari sisi konselor.
+            PengajuanKonseling::releaseFromSesi($siswa->sesiKonselings()->pluck('id')->all());
+        });
     }
 
     public function kelas(): BelongsTo

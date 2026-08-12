@@ -24,6 +24,8 @@ class MessagesRelationManager extends RelationManager
         /** @var ChatThread $thread */
         $thread = $this->getOwnerRecord();
 
+        $thread->markSiswaMessagesAsRead();
+
         return $schema
             ->components([
                 SchemaView::make('filament.relation-managers.chat-messages')

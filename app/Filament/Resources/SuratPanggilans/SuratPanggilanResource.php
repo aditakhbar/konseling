@@ -34,7 +34,7 @@ class SuratPanggilanResource extends Resource
         $query = parent::getEloquentQuery();
         $konselorId = auth()->user()?->scopedKonselorId();
 
-        if ($konselorId) {
+        if ($konselorId !== null) {
             $query->where('konselor_id', $konselorId);
         }
 

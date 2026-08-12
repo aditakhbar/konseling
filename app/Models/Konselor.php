@@ -19,6 +19,19 @@ class Konselor extends Model
         'jadwal',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Konselor $konselor) {
+            // sesi_konselings.konselor_id pakai cascadeOnDelete(): menghapus
+            // Konselor akan menghapus semua SesiKonseling miliknya langsung
+            // lewat foreign key di database, tanpa lewat event Eloquent
+            // (deleting) milik SesiKonseling satu per satu. Lepaskan dulu
+            // pengajuan yang tertaut ke sesi-sesi itu di sini, sebelum
+            // Konselor (dan cascade-nya) benar-benar terhapus.
+            PengajuanKonseling::releaseFromSesi($konselor->sesiKonselings()->pluck('id')->all());
+        });
+    }
+
     public function sesiKonselings(): HasMany
     {
         return $this->hasMany(SesiKonseling::class);

@@ -69,6 +69,25 @@ class ChatThread extends Model
         return $this->pendingSiswaMessagesCount() < self::MAX_PENDING_MESSAGES;
     }
 
+    /**
+     * Tandai semua pesan dari siswa di thread ini sebagai sudah dibaca oleh
+     * staf (Admin/Guru BK). Dipanggil saat staf membuka percakapan.
+     */
+    public function markSiswaMessagesAsRead(): void
+    {
+        $unread = $this->messages()
+            ->where('sender_type', Siswa::class)
+            ->whereNull('read_at');
+
+        // Cek dulu sebelum UPDATE: content() di MessagesRelationManager
+        // dipanggil ulang tiap wire:poll (tiap 6 detik) selama panel chat
+        // terbuka, jadi tanpa guard ini query UPDATE tetap jalan tiap poll
+        // walau tidak ada pesan yang perlu ditandai.
+        if ($unread->exists()) {
+            $unread->update(['read_at' => now()]);
+        }
+    }
+
     public function isExpired(): bool
     {
         $reference = $this->last_message_at ?? $this->created_at;

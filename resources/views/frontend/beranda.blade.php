@@ -7,7 +7,7 @@
     <section class="relative overflow-hidden border-b-4 border-amber-400 text-white">
         <img src="{{ versioned_asset('images/gedung-sekolah.jpg') }}" alt="Gedung SMK Negeri 2 Guguak"
              class="absolute inset-0 h-full w-full object-cover">
-        <div class="absolute inset-0 bg-emerald-950/75"></div>
+        <div class="absolute inset-0 bg-emerald-950/85"></div>
 
         <div class="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-32">
             <h1 class="text-3xl font-bold drop-shadow-sm sm:text-5xl">
@@ -82,10 +82,10 @@
         </div>
     </section>
 
-    <section class="bg-amber-500 text-emerald-950">
+    <section class="border-y border-amber-200 bg-amber-50 text-emerald-950">
         <div class="mx-auto max-w-4xl px-6 py-14 text-center">
             <h2 class="text-2xl font-bold">Mengapa Bimbingan Konseling Penting?</h2>
-            <p class="mt-4 text-emerald-900">
+            <p class="mt-4 text-gray-700">
                 BK hadir sebagai ruang aman bagi siswa untuk berkembang secara optimal &mdash;
                 baik dari sisi akademik, sosial, pribadi, maupun persiapan karier &mdash; dengan
                 pendampingan yang suportif dan terjaga kerahasiaannya.

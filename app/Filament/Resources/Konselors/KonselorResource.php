@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class KonselorResource extends Resource
 {
@@ -27,6 +28,32 @@ class KonselorResource extends Resource
     protected static ?string $modelLabel = 'Konselor';
 
     protected static ?string $pluralModelLabel = 'Konselor';
+
+    /**
+     * Membuat/mengubah/menghapus data master Konselor dibatasi Admin saja:
+     * menghapus Konselor cascade-delete ke semua sesi konseling, pelanggaran,
+     * dan surat panggilan miliknya, serta melepas konselor_id akun Guru BK
+     * yang tertaut ke record itu. Daftar tetap bisa dilihat semua staf BK.
+     */
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->hasRole('Admin') ?? false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return auth()->user()?->hasRole('Admin') ?? false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return auth()->user()?->hasRole('Admin') ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return auth()->user()?->hasRole('Admin') ?? false;
+    }
 
     public static function form(Schema $schema): Schema
     {

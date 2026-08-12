@@ -72,7 +72,7 @@ class PengajuanKonselingTest extends TestCase
                 'password' => 'password-baru',
                 'password_confirmation' => 'password-baru',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('layanan'));
 
         $this->assertFalse($siswa->refresh()->must_change_password);
 
@@ -190,6 +190,135 @@ class PengajuanKonselingTest extends TestCase
         $this->assertSame($konselor->id, SesiKonseling::first()->konselor_id);
     }
 
+    public function test_tindak_lanjuti_tidak_membuat_sesi_ganda_saat_direbut_konselor_lain_lebih_dulu(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $konselorLain = Konselor::create(['nama' => 'Konselor Lain', 'nip' => '2', 'no_hp' => '2']);
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'nisn' => '1234567890',
+            'kelas' => 'X-A',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+        ]);
+
+        $component = Livewire::actingAs($admin)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tindakLanjuti', $pengajuan);
+
+        // Selagi form terbuka di browser admin ini, konselor lain (di tab/
+        // perangkat lain) lebih dulu menindaklanjuti pengajuan yang sama.
+        $sesiDuluan = SesiKonseling::create([
+            'siswa_id' => Siswa::factory()->create(['must_change_password' => false])->id,
+            'konselor_id' => $konselorLain->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan->update(['status' => 'ditindaklanjuti', 'sesi_konseling_id' => $sesiDuluan->id]);
+
+        $component
+            ->setTableActionData([
+                'siswa_nama' => $pengajuan->nama,
+                'siswa_nisn' => $pengajuan->nisn,
+                'siswa_jenis_kelamin' => 'L',
+                'siswa_kelas_id' => $kelas->id,
+                'konselor_id' => $konselorLain->id,
+                'jadwal' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->callMountedTableAction();
+
+        $this->assertSame(1, SesiKonseling::count());
+        $this->assertSame($sesiDuluan->id, $pengajuan->fresh()->sesi_konseling_id);
+    }
+
+    public function test_siswa_terdaftar_tidak_bisa_dialihkan_ke_siswa_lain_kalau_pengajuan_sudah_terhubung_akun_login(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $siswaAsli = Siswa::factory()->create(['must_change_password' => false]);
+        $siswaLain = Siswa::factory()->create(['must_change_password' => false]);
+        $konselor = Konselor::factory()->create();
+
+        // Pengajuan ini dikirim lewat form publik oleh siswa yang sedang
+        // login, jadi siswa_id sudah pasti terisi sejak awal.
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => $siswaAsli->nama,
+            'nisn' => $siswaAsli->nisn,
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+            'siswa_id' => $siswaAsli->id,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tindakLanjuti', $pengajuan)
+            ->assertTableActionDataSet(['siswa_id' => $siswaAsli->id])
+            // Simulasikan request yang dimanipulasi: coba kirim siswa_id
+            // milik siswa lain meski field-nya terkunci di UI.
+            ->setTableActionData([
+                'siswa_id' => $siswaLain->id,
+                'konselor_id' => $konselor->id,
+                'jadwal' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $sesi = SesiKonseling::first();
+
+        $this->assertSame($siswaAsli->id, $sesi->siswa_id);
+        $this->assertSame($siswaAsli->id, $pengajuan->fresh()->siswa_id);
+    }
+
+    public function test_tindak_lanjuti_menolak_nisn_siswa_baru_yang_sudah_dipakai(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $siswaLama = Siswa::factory()->create(['nisn' => '1111111111', 'must_change_password' => false]);
+        $kelas = Kelas::create(['nama_kelas' => 'X-A', 'tingkat' => 'X', 'wali_kelas' => 'Pak Amir']);
+        $konselor = Konselor::factory()->create();
+
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Siswa Belum Terdaftar',
+            'nisn' => '1111111111',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tindakLanjuti', $pengajuan)
+            ->setTableActionData([
+                'siswa_id' => null,
+                'siswa_nama' => 'Siswa Belum Terdaftar',
+                'siswa_nisn' => $siswaLama->nisn, // NISN bentrok dengan siswa lain
+                'siswa_jenis_kelamin' => 'L',
+                'siswa_kelas_id' => $kelas->id,
+                'konselor_id' => $konselor->id,
+                'jadwal' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->callMountedTableAction()
+            ->assertHasTableActionErrors(['siswa_nisn' => 'unique']);
+
+        $this->assertSame(1, Siswa::count());
+        $this->assertSame(0, SesiKonseling::count());
+        $this->assertSame('baru', $pengajuan->fresh()->status);
+    }
+
     public function test_action_tindak_lanjuti_otomatis_memilih_siswa_yang_sudah_terdaftar(): void
     {
         Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
@@ -277,6 +406,99 @@ class PengajuanKonselingTest extends TestCase
             ->assertSee('Silakan datang ke ruang BK jam istirahat.');
     }
 
+    public function test_pengajuan_kembali_ke_status_baru_saat_sesi_konseling_terkait_dihapus(): void
+    {
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $sesi = SesiKonseling::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselor->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'ditindaklanjuti',
+            'siswa_id' => $siswa->id,
+            'sesi_konseling_id' => $sesi->id,
+        ]);
+
+        $sesi->delete();
+
+        $pengajuan->refresh();
+
+        $this->assertSame('baru', $pengajuan->status);
+        $this->assertNull($pengajuan->sesi_konseling_id);
+    }
+
+    public function test_pengajuan_kembali_ke_status_baru_saat_konselor_dihapus_cascade_ke_sesi(): void
+    {
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $sesi = SesiKonseling::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselor->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'ditindaklanjuti',
+            'siswa_id' => $siswa->id,
+            'sesi_konseling_id' => $sesi->id,
+        ]);
+
+        // Menghapus Konselor cascade-delete ke SesiKonseling miliknya lewat
+        // foreign key di database, bukan lewat event Eloquent SesiKonseling.
+        $konselor->delete();
+
+        $pengajuan->refresh();
+
+        $this->assertSame('baru', $pengajuan->status);
+        $this->assertNull($pengajuan->sesi_konseling_id);
+        $this->assertSame(0, SesiKonseling::count());
+    }
+
+    public function test_pengajuan_kembali_ke_status_baru_saat_siswa_dihapus_cascade_ke_sesi(): void
+    {
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+        $sesi = SesiKonseling::create([
+            'siswa_id' => $siswa->id,
+            'konselor_id' => $konselor->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'ditindaklanjuti',
+            'siswa_id' => $siswa->id,
+            'sesi_konseling_id' => $sesi->id,
+        ]);
+
+        // Menghapus Siswa cascade-delete ke SesiKonseling miliknya lewat
+        // foreign key di database, bukan lewat event Eloquent SesiKonseling.
+        $siswa->delete();
+
+        $pengajuan->refresh();
+
+        $this->assertSame('baru', $pengajuan->status);
+        $this->assertNull($pengajuan->sesi_konseling_id);
+        $this->assertSame(0, SesiKonseling::count());
+    }
+
     public function test_action_tolak_mengubah_status_menjadi_ditolak(): void
     {
         Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
@@ -302,6 +524,48 @@ class PengajuanKonselingTest extends TestCase
 
         $this->assertSame('ditolak', $pengajuan->status);
         $this->assertSame('Sudah ditangani wali kelas.', $pengajuan->catatan_admin);
+    }
+
+    public function test_tolak_tidak_menimpa_pengajuan_yang_sudah_ditindaklanjuti_pihak_lain(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $konselorLain = Konselor::create(['nama' => 'Konselor Lain', 'nip' => '2', 'no_hp' => '2']);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Keluhan test',
+            'kontak_wa' => '081200000000',
+            'status' => 'baru',
+        ]);
+
+        $component = Livewire::actingAs($admin)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tolak', $pengajuan);
+
+        // Selagi dialog "Tolak" terbuka di browser admin ini, konselor lain
+        // (di tab/perangkat lain) lebih dulu menindaklanjuti pengajuan yang
+        // sama sampai dapat sesi_konseling_id.
+        $sesiDuluan = SesiKonseling::create([
+            'siswa_id' => Siswa::factory()->create(['must_change_password' => false])->id,
+            'konselor_id' => $konselorLain->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan->update(['status' => 'ditindaklanjuti', 'sesi_konseling_id' => $sesiDuluan->id]);
+
+        $component
+            ->setTableActionData(['catatan_admin' => 'Sudah ditangani wali kelas.'])
+            ->callMountedTableAction();
+
+        $pengajuan->refresh();
+
+        $this->assertSame('ditindaklanjuti', $pengajuan->status);
+        $this->assertSame($sesiDuluan->id, $pengajuan->sesi_konseling_id);
+        $this->assertNull($pengajuan->catatan_admin);
     }
 
     public function test_pengajuan_baru_tidak_dianggap_belum_dibaca_oleh_pembuatnya(): void

@@ -18,6 +18,7 @@
 @endphp
 
 <div
+    wire:poll.6s
     x-data="{
         scrollToBottom() {
             const el = this.$refs.chatScroll;

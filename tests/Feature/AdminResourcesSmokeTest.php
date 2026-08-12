@@ -257,6 +257,26 @@ class AdminResourcesSmokeTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_guru_bk_bisa_melihat_daftar_konselor_tapi_tidak_bisa_membuat_atau_menghapus(): void
+    {
+        Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
+        $guruBk = User::factory()->create();
+        $guruBk->assignRole('Guru BK');
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+
+        $this->actingAs($guruBk)
+            ->get(\App\Filament\Resources\Konselors\KonselorResource::getUrl('index'))
+            ->assertOk();
+
+        $this->actingAs($guruBk)
+            ->get(\App\Filament\Resources\Konselors\KonselorResource::getUrl('create'))
+            ->assertForbidden();
+
+        $this->actingAs($guruBk)
+            ->get(\App\Filament\Resources\Konselors\KonselorResource::getUrl('edit', ['record' => $konselor]))
+            ->assertForbidden();
+    }
+
     public function test_dashboard_tidak_menampilkan_widget_info_filament(): void
     {
         Livewire::test(Dashboard::class)->assertSuccessful();

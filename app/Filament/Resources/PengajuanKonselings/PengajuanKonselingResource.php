@@ -35,7 +35,7 @@ class PengajuanKonselingResource extends Resource
         $query = parent::getEloquentQuery();
         $konselorId = auth()->user()?->scopedKonselorId();
 
-        if ($konselorId) {
+        if ($konselorId !== null) {
             // Belum ditindaklanjuti (belum ada sesi/konselor) tetap terlihat sebagai
             // antrean bersama; setelah ditindaklanjuti hanya konselor yang bersangkutan.
             $query->where(fn (Builder $q) => $q->whereNull('sesi_konseling_id')

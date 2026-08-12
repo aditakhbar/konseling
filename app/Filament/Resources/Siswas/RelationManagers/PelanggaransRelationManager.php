@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Siswas\RelationManagers;
 
+use App\Filament\Concerns\EnforcesOwnKonselorId;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class PelanggaransRelationManager extends RelationManager
 {
+    use EnforcesOwnKonselorId;
+
     protected static string $relationship = 'pelanggarans';
 
     protected static ?string $title = 'Pelanggaran';
@@ -29,8 +32,8 @@ class PelanggaransRelationManager extends RelationManager
             ->components([
                 Select::make('konselor_id')
                     ->relationship('konselor', 'nama')
-                    ->default(fn () => auth()->user()?->scopedKonselorId())
-                    ->disabled(fn () => filled(auth()->user()?->scopedKonselorId()))
+                    ->default(fn () => auth()->user()?->lockedKonselorId())
+                    ->disabled(fn () => filled(auth()->user()?->lockedKonselorId()))
                     ->dehydrated()
                     ->searchable()
                     ->preload()
@@ -72,7 +75,7 @@ class PelanggaransRelationManager extends RelationManager
             ->modifyQueryUsing(function (Builder $query) {
                 $konselorId = auth()->user()?->scopedKonselorId();
 
-                if ($konselorId) {
+                if ($konselorId !== null) {
                     $query->where('konselor_id', $konselorId);
                 }
 
@@ -113,10 +116,12 @@ class PelanggaransRelationManager extends RelationManager
             ])
             ->defaultSort('tanggal_kejadian', 'desc')
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->mutateFormDataUsing(fn (array $data): array => $this->overrideKonselorIdWithOwnIfLocked($data)),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->mutateFormDataUsing(fn (array $data): array => $this->overrideKonselorIdWithOwnIfLocked($data)),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
