@@ -35,7 +35,7 @@ class SiswaAuthController extends Controller
             $seconds = $this->limiter->availableIn($throttleKey);
 
             return back()
-                ->withInput($request->only('nisn'))
+                ->withInput($request->only('nisn', 'remember'))
                 ->withErrors(['nisn' => "Terlalu banyak percobaan login untuk NISN ini. Coba lagi dalam {$seconds} detik."]);
         }
 
@@ -43,7 +43,7 @@ class SiswaAuthController extends Controller
             $this->limiter->hit($throttleKey, 60);
 
             return back()
-                ->withInput($request->only('nisn'))
+                ->withInput($request->only('nisn', 'remember'))
                 ->withErrors(['nisn' => 'NISN atau password salah.']);
         }
 
@@ -88,9 +88,15 @@ class SiswaAuthController extends Controller
 
         $data = $request->validate($rules);
 
+        // Rotasi remember_token: tanpa ini, cookie "remember me" lama yang
+        // masih tersimpan di perangkat lain (mis. komputer sekolah bersama)
+        // tetap bisa dipakai auto-login sebagai siswa ini walau passwordnya
+        // sudah diganti — termasuk lewat reset paksa Guru BK yang mengizinkan
+        // ganti password tanpa password lama (lihat komentar di atas).
         $siswa->update([
             'password' => $data['password'],
             'must_change_password' => false,
+            'remember_token' => Str::random(60),
         ]);
 
         return redirect()->route('layanan')->with('status', 'Password berhasil diganti.');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\EnforcesOwnKonselorId;
 use App\Models\Concerns\ScopedToOwnKonselor;
+use App\Models\Concerns\WrapsDeleteInTransaction;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class SesiKonseling extends Model
 {
-    use EnforcesOwnKonselorId, HasFactory, LogsActivity, ScopedToOwnKonselor;
+    use EnforcesOwnKonselorId, HasFactory, LogsActivity, ScopedToOwnKonselor, WrapsDeleteInTransaction;
 
     protected $fillable = [
         'siswa_id',

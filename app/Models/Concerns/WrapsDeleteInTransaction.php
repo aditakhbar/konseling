@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Dipakai oleh Konselor & Siswa (keduanya cascade-delete SesiKonseling lewat
  * foreign key, jadi butuh melepas PengajuanKonseling terkait lebih dulu di
- * hook 'deleting'). Kalau model lain nanti butuh pola yang sama, tinggal
- * `use` trait ini alih-alih menyalin ulang override delete()-nya.
+ * hook 'deleting') dan oleh SesiKonseling sendiri (hook 'deleting'-nya juga
+ * melepas PengajuanKonseling terkait). Kalau model lain nanti butuh pola yang
+ * sama, tinggal `use` trait ini alih-alih menyalin ulang override delete()-nya.
  */
 trait WrapsDeleteInTransaction
 {

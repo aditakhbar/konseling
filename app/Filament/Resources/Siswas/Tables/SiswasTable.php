@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class SiswasTable
 {
@@ -76,9 +77,16 @@ class SiswasTable
                     ->modalDescription(fn (Siswa $record): string => "Password {$record->nama} akan direset ke NISN ({$record->nisn}). Siswa akan diminta membuat password baru saat login berikutnya.")
                     ->modalSubmitActionLabel('Reset Password')
                     ->action(function (Siswa $record): void {
+                        // remember_token ikut dirotasi: tanpa ini, cookie
+                        // "remember me" siswa yang masih tersimpan di
+                        // perangkat lain tetap bisa dipakai auto-login
+                        // sebagai siswa ini walau passwordnya baru saja
+                        // direset — lalu memanfaatkan must_change_password
+                        // untuk mengambil alih akun tanpa tahu password lama.
                         $record->update([
                             'password' => $record->nisn,
                             'must_change_password' => true,
+                            'remember_token' => Str::random(60),
                         ]);
 
                         Notification::make()
