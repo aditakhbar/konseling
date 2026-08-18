@@ -66,17 +66,27 @@ class SiswaAuthController extends Controller
 
     public function editPassword(): View
     {
-        return view('siswa.ganti-password');
+        $wajibGantiPertamaKali = (bool) Auth::guard('siswa')->user()->must_change_password;
+
+        return view('siswa.ganti-password', compact('wajibGantiPertamaKali'));
     }
 
     public function updatePassword(Request $request): RedirectResponse
     {
         $siswa = Auth::guard('siswa')->user();
 
-        $data = $request->validate([
-            'password_saat_ini' => ['required', 'string', 'current_password:siswa'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+        // Saat ganti password wajib pertama kali (masih pakai password
+        // default = NISN), tidak perlu minta "password saat ini" — siswa
+        // baru saja mengetikkannya untuk login, dan NISN bukan rahasia.
+        // Untuk ganti password sukarela setelahnya, tetap wajib diisi agar
+        // sesi yang dibajak/lupa logout tidak bisa mengambil alih akun
+        // tanpa tahu password aslinya.
+        $rules = ['password' => ['required', 'string', 'min:8', 'confirmed']];
+        if (! $siswa->must_change_password) {
+            $rules['password_saat_ini'] = ['required', 'string', 'current_password:siswa'];
+        }
+
+        $data = $request->validate($rules);
 
         $siswa->update([
             'password' => $data['password'],

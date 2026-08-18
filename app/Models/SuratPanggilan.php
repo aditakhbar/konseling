@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\EnforcesOwnKonselorId;
+use App\Models\Concerns\ScopedToOwnKonselor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class SuratPanggilan extends Model
 {
-    use HasFactory, LogsActivity;
+    use EnforcesOwnKonselorId, HasFactory, LogsActivity, ScopedToOwnKonselor;
 
     protected $fillable = [
         'nomor_surat',
@@ -30,6 +32,30 @@ class SuratPanggilan extends Model
             'tanggal_surat' => 'date',
             'tanggal_pertemuan' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Satu-satunya penjaga arah "SuratPanggilan ditulis dengan
+        // pelanggaran_id yang tidak match siswa_id-nya" — sebelumnya ini
+        // logika Filament-only (ClearsMismatchedPelanggaranSiswa) yang cuma
+        // jalan kalau CreateSuratPanggilan/EditSuratPanggilan ingat
+        // memanggilnya. Dipindah ke hook 'saving' di sini supaya berlaku
+        // untuk semua jalur tulis Eloquent (RelationManager baru, Artisan
+        // command, dst), bukan cuma dua halaman Filament itu. Arah
+        // sebaliknya (Pelanggaran.siswa_id berubah duluan) dijaga terpisah
+        // di Pelanggaran::booted() — lihat komentar di sana.
+        static::saving(function (self $suratPanggilan): void {
+            if (blank($suratPanggilan->pelanggaran_id)) {
+                return;
+            }
+
+            $pelanggaran = Pelanggaran::find($suratPanggilan->pelanggaran_id);
+
+            if (! $pelanggaran || (string) $pelanggaran->siswa_id !== (string) $suratPanggilan->siswa_id) {
+                $suratPanggilan->pelanggaran_id = null;
+            }
+        });
     }
 
     public function siswa(): BelongsTo

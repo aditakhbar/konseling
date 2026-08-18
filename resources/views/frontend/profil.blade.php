@@ -98,9 +98,14 @@
                 <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($konselors as $konselor)
                         <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
-                            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-700">
-                                {{ strtoupper(substr($konselor->nama, 0, 1)) }}
-                            </div>
+                            @if ($konselor->foto_url)
+                                <img src="{{ $konselor->foto_url }}" alt="Foto {{ $konselor->nama }}"
+                                     class="mx-auto h-16 w-16 rounded-full object-cover">
+                            @else
+                                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-700">
+                                    {{ strtoupper(substr($konselor->nama, 0, 1)) }}
+                                </div>
+                            @endif
                             <h3 class="mt-4 font-semibold text-gray-900">{{ $konselor->nama }}</h3>
                             @if ($konselor->nip)
                                 <p class="mt-1 text-xs text-gray-400">NIP. {{ $konselor->nip }}</p>

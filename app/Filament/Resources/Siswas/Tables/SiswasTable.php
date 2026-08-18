@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -56,10 +57,20 @@ class SiswasTable
                 //
             ])
             ->recordActions([
+                ViewAction::make(),
                 Action::make('resetPassword')
                     ->label('Reset Password')
                     ->icon(Heroicon::OutlinedKey)
                     ->color('warning')
+                    // Biodata siswa dibatasi Admin saja (lihat doc-comment
+                    // SiswaResource::getAuthorizationResponse()), tapi Reset
+                    // Password sengaja dikecualikan: Guru BK sering perlu
+                    // bantu siswa yang lupa password tanpa harus lapor Admin
+                    // dulu. Tetap aman karena action ini cuma bisa dipakai
+                    // lewat baris tabel, dan tabelnya sendiri sudah dibatasi
+                    // getEloquentQuery() ke siswa yang pernah ditangani
+                    // Guru BK bersangkutan (bukan seluruh siswa sekolah).
+                    ->visible(fn (): bool => auth()->user()?->hasAnyRole(['Admin', 'Guru BK']) ?? false)
                     ->requiresConfirmation()
                     ->modalHeading('Reset Password Siswa')
                     ->modalDescription(fn (Siswa $record): string => "Password {$record->nama} akan direset ke NISN ({$record->nisn}). Siswa akan diminta membuat password baru saat login berikutnya.")

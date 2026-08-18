@@ -34,11 +34,13 @@
             @csrf
             @method('PUT')
 
-            <div>
-                <label for="password_saat_ini" class="block text-sm font-medium text-gray-700">Password Saat Ini</label>
-                <input type="password" name="password_saat_ini" id="password_saat_ini" required
-                       class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500">
-            </div>
+            @unless ($wajibGantiPertamaKali)
+                <div>
+                    <label for="password_saat_ini" class="block text-sm font-medium text-gray-700">Password Saat Ini</label>
+                    <input type="password" name="password_saat_ini" id="password_saat_ini" required
+                           class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                </div>
+            @endunless
 
             <div>
                 <label for="password" class="block text-sm font-medium text-gray-700">Password Baru</label>

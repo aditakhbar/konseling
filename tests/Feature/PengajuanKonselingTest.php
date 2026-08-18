@@ -12,6 +12,7 @@ use App\Models\SesiKonseling;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -62,6 +63,35 @@ class PengajuanKonselingTest extends TestCase
             ->assertRedirect(route('password.edit'));
     }
 
+    public function test_centang_ingat_saya_membuat_login_siswa_persisten(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+
+        $response = $this->post(route('login.submit'), [
+            'nisn' => $siswa->nisn,
+            'password' => $siswa->nisn,
+            'remember' => '1',
+        ]);
+
+        $response->assertRedirect(route('layanan'));
+        $response->assertCookie(Auth::guard('siswa')->getRecallerName());
+        $this->assertNotNull($siswa->fresh()->remember_token);
+    }
+
+    public function test_tanpa_ingat_saya_tidak_ada_cookie_remember_yang_dibuat(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+
+        $response = $this->post(route('login.submit'), [
+            'nisn' => $siswa->nisn,
+            'password' => $siswa->nisn,
+        ]);
+
+        $response->assertRedirect(route('layanan'));
+        $response->assertCookieMissing(Auth::guard('siswa')->getRecallerName());
+        $this->assertNull($siswa->fresh()->remember_token);
+    }
+
     public function test_ganti_password_menonaktifkan_paksaan_ganti_password(): void
     {
         $siswa = Siswa::factory()->create();
@@ -79,6 +109,52 @@ class PengajuanKonselingTest extends TestCase
         $this->actingAs($siswa, 'siswa')
             ->get(route('layanan'))
             ->assertOk();
+    }
+
+    public function test_ganti_password_wajib_pertama_kali_tidak_perlu_password_saat_ini(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => true]);
+
+        // Form ganti password wajib tidak menampilkan field "Password Saat Ini".
+        $this->actingAs($siswa, 'siswa')
+            ->get(route('password.edit'))
+            ->assertOk()
+            ->assertDontSee('Password Saat Ini');
+
+        $this->actingAs($siswa, 'siswa')
+            ->put(route('password.update'), [
+                'password' => 'password-baru',
+                'password_confirmation' => 'password-baru',
+            ])
+            ->assertRedirect(route('layanan'));
+
+        $this->assertFalse($siswa->refresh()->must_change_password);
+    }
+
+    public function test_ganti_password_sukarela_tetap_wajib_password_saat_ini(): void
+    {
+        $siswa = Siswa::factory()->create(['must_change_password' => false]);
+
+        // Form ganti password sukarela tetap menampilkan field "Password Saat Ini".
+        $this->actingAs($siswa, 'siswa')
+            ->get(route('password.edit'))
+            ->assertOk()
+            ->assertSee('Password Saat Ini');
+
+        $this->actingAs($siswa, 'siswa')
+            ->put(route('password.update'), [
+                'password' => 'password-baru',
+                'password_confirmation' => 'password-baru',
+            ])
+            ->assertSessionHasErrors('password_saat_ini');
+
+        $this->actingAs($siswa, 'siswa')
+            ->put(route('password.update'), [
+                'password_saat_ini' => 'password-yang-salah',
+                'password' => 'password-baru',
+                'password_confirmation' => 'password-baru',
+            ])
+            ->assertSessionHasErrors('password_saat_ini');
     }
 
     public function test_rate_limit_membatasi_pengiriman_berulang(): void
@@ -319,6 +395,34 @@ class PengajuanKonselingTest extends TestCase
         $this->assertSame('baru', $pengajuan->fresh()->status);
     }
 
+    public function test_tindak_lanjuti_otomatis_memilih_kelas_yang_cocok_dengan_teks_pengajuan(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+
+        $kelas = Kelas::create(['nama_kelas' => 'X-B', 'tingkat' => 'X', 'wali_kelas' => 'Bu Sari']);
+
+        // Pengajuan dari siswa yang belum terdaftar (siswa_id kosong), tapi
+        // teks 'kelas' yang dikirim kebetulan cocok persis dengan salah satu
+        // kelas yang sudah ada di Data Master.
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Ulya Rahayu',
+            'kelas' => 'X-B',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'diproses',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListPengajuanKonselings::class)
+            ->mountTableAction('tindakLanjuti', $pengajuan)
+            ->assertTableActionDataSet([
+                'siswa_kelas_id' => $kelas->id,
+            ]);
+    }
+
     public function test_action_tindak_lanjuti_otomatis_memilih_siswa_yang_sudah_terdaftar(): void
     {
         Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
@@ -428,6 +532,40 @@ class PengajuanKonselingTest extends TestCase
         ]);
 
         $sesi->delete();
+
+        $pengajuan->refresh();
+
+        $this->assertSame('baru', $pengajuan->status);
+        $this->assertNull($pengajuan->sesi_konseling_id);
+    }
+
+    public function test_pengajuan_kembali_ke_status_baru_saat_siswa_sesi_konseling_diganti(): void
+    {
+        // Kalau siswa_id sesi diedit (bukan dihapus), pengajuan yang masih
+        // tertaut ke sesi itu harus ikut dilepas juga — kalau tidak, portal
+        // riwayat pengajuan siswa lama akan menampilkan catatan konselor
+        // milik siswa baru yang sekarang punya sesi itu (bocor privasi).
+        $konselor = Konselor::create(['nama' => 'Bu Siti', 'nip' => '1', 'no_hp' => '1']);
+        $siswaLama = Siswa::factory()->create(['must_change_password' => false]);
+        $siswaBaru = Siswa::factory()->create(['must_change_password' => false]);
+        $sesi = SesiKonseling::create([
+            'siswa_id' => $siswaLama->id,
+            'konselor_id' => $konselor->id,
+            'jadwal' => now()->addDay(),
+            'kategori_masalah' => 'akademik',
+            'status' => 'terjadwal',
+        ]);
+        $pengajuan = PengajuanKonseling::create([
+            'nama' => 'Budi Tester',
+            'kategori_masalah' => 'akademik',
+            'keluhan' => 'Butuh bantuan',
+            'kontak_wa' => '081200000000',
+            'status' => 'ditindaklanjuti',
+            'siswa_id' => $siswaLama->id,
+            'sesi_konseling_id' => $sesi->id,
+        ]);
+
+        $sesi->update(['siswa_id' => $siswaBaru->id]);
 
         $pengajuan->refresh();
 

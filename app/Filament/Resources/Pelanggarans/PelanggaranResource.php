@@ -31,14 +31,7 @@ class PelanggaranResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-        $konselorId = auth()->user()?->scopedKonselorId();
-
-        if ($konselorId !== null) {
-            $query->where('konselor_id', $konselorId);
-        }
-
-        return $query;
+        return parent::getEloquentQuery()->visibleToScopedKonselor();
     }
 
     public static function form(Schema $schema): Schema

@@ -13,7 +13,8 @@ class KelasForm
         return $schema
             ->components([
                 TextInput::make('nama_kelas')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true),
                 Select::make('tingkat')
                     ->options([
                         'X' => 'X',

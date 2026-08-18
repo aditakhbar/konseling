@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Siswas\RelationManagers;
 
 use App\Filament\Concerns\EnforcesOwnKonselorId;
+use App\Models\KategoriMasalah;
+use App\Models\SesiKonseling;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -25,6 +27,11 @@ class SesiKonselingsRelationManager extends RelationManager
 
     protected static ?string $title = 'Riwayat Konseling';
 
+    // Sengaja dibiarkan read-only default Filament di halaman View: Sesi
+    // Konseling seharusnya muncul dari Pengajuan Konseling siswa yang
+    // ditindaklanjuti (lihat PengajuanKonselingActions), bukan dibuat bebas
+    // oleh Guru BK langsung dari profil siswa.
+
     public function form(Schema $schema): Schema
     {
         return $schema
@@ -42,13 +49,20 @@ class SesiKonselingsRelationManager extends RelationManager
                     ->displayFormat('d/m/Y H:i:s')
                     ->required(),
                 Select::make('kategori_masalah')
-                    ->options([
-                        'akademik' => 'Akademik',
-                        'pribadi' => 'Pribadi',
-                        'sosial' => 'Sosial',
-                        'karir' => 'Karir',
-                        'lainnya' => 'Lainnya',
-                    ])
+                    ->options(function (?SesiKonseling $record): array {
+                        $options = KategoriMasalah::orderBy('nama')->pluck('nama', 'nama')->map(fn (string $nama): string => ucfirst($nama))->all();
+
+                        // sesi_konselings.kategori_masalah cuma string bebas
+                        // (bukan FK ke kategori_masalahs) — kalau kategori asli
+                        // record ini sudah di-rename/dihapus di data master,
+                        // tetap sertakan nilai lamanya di opsi supaya field
+                        // required ini tidak kehilangan nilai saat form dibuka.
+                        if ($record !== null && filled($record->kategori_masalah) && ! isset($options[$record->kategori_masalah])) {
+                            $options[$record->kategori_masalah] = ucfirst($record->kategori_masalah).' (kategori sudah tidak tersedia)';
+                        }
+
+                        return $options;
+                    })
                     ->required(),
                 Select::make('status')
                     ->options([
@@ -67,15 +81,7 @@ class SesiKonselingsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(function (Builder $query) {
-                $konselorId = auth()->user()?->scopedKonselorId();
-
-                if ($konselorId !== null) {
-                    $query->where('konselor_id', $konselorId);
-                }
-
-                return $query;
-            })
+            ->modifyQueryUsing(fn (Builder $query) => $query->visibleToScopedKonselor())
             ->recordTitleAttribute('kategori_masalah')
             ->columns([
                 TextColumn::make('jadwal')

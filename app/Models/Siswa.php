@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\WrapsDeleteInTransaction;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Siswa extends Model implements AuthenticatableContract
 {
-    use Authenticatable, HasFactory, LogsActivity;
+    use Authenticatable, HasFactory, LogsActivity, WrapsDeleteInTransaction;
 
     protected $fillable = [
         'nama',

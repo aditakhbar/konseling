@@ -18,10 +18,21 @@
 @endphp
 
 <div
-    wire:poll.6s
+    {{-- .visible menjeda polling begitu tab ini tidak sedang dilihat (Page
+    Visibility API) — tanpa ini, staf yang membiarkan panel chat terbuka di
+    tab background sepanjang shift tetap memicu content()/markSiswaMessagesAsRead()
+    tiap 6 detik terus-menerus walau tidak ada yang benar-benar melihatnya. --}}
+    wire:poll.6s.visible
     x-data="{
         scrollToBottom() {
-            const el = this.$refs.chatScroll;
+            // wire:poll.6s bisa morph/re-init komponen Alpine ini di antara
+            // setTimeout() dijadwalkan dan dijalankan (lihat x-init & handler
+            // chat-message-sent di bawah) — kalau itu terjadi, this.$refs
+            // dari instance Alpine yang lama sudah undefined saat closure-nya
+            // baru jalan. Guard ini supaya tidak throw TypeError ke console;
+            // instance Alpine yang baru (hasil morph) toh akan menjadwalkan
+            // scroll-nya sendiri lewat x-init miliknya.
+            const el = this.$refs?.chatScroll;
             if (el) { el.scrollTop = el.scrollHeight; }
         },
     }"

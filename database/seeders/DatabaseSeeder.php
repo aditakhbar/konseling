@@ -22,19 +22,11 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::firstOrCreate(
             ['email' => 'admin@konseling.com'],
-            ['name' => 'Administrator', 'password' => Hash::make('123')]
+            ['name' => 'Administrator', 'password' => Hash::make('Payakumbuhkbg')]
         );
         $admin->syncRoles(['Admin']);
 
-        collect([
-            'akademik' => 'Kesulitan mengikuti pelajaran atau menurunnya prestasi belajar.',
-            'pribadi' => 'Masalah kepercayaan diri, emosi, atau pengembangan diri siswa.',
-            'sosial' => 'Konflik pertemanan, perundungan, atau kesulitan bersosialisasi.',
-            'karir' => 'Kebingungan memilih jurusan kuliah atau rencana karier.',
-            'lainnya' => 'Isu di luar kategori lain yang memerlukan bimbingan konselor.',
-        ])->each(fn (string $keterangan, string $nama) => KategoriMasalah::firstOrCreate(
-            ['nama' => $nama],
-            ['keterangan' => $keterangan]
-        ));
+        collect(['akademik', 'pribadi', 'sosial', 'karir', 'lainnya'])
+            ->each(fn (string $nama) => KategoriMasalah::firstOrCreate(['nama' => $nama]));
     }
 }

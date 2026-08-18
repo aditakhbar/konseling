@@ -26,6 +26,9 @@ class PelanggaransRelationManager extends RelationManager
 
     protected static ?string $title = 'Pelanggaran';
 
+    // Sengaja dibiarkan read-only default Filament di halaman View — lihat
+    // catatan yang sama di SesiKonselingsRelationManager.
+
     public function form(Schema $schema): Schema
     {
         return $schema
@@ -72,15 +75,7 @@ class PelanggaransRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(function (Builder $query) {
-                $konselorId = auth()->user()?->scopedKonselorId();
-
-                if ($konselorId !== null) {
-                    $query->where('konselor_id', $konselorId);
-                }
-
-                return $query;
-            })
+            ->modifyQueryUsing(fn (Builder $query) => $query->visibleToScopedKonselor())
             ->recordTitleAttribute('deskripsi')
             ->columns([
                 TextColumn::make('tanggal_kejadian')

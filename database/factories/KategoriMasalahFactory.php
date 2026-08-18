@@ -19,7 +19,6 @@ class KategoriMasalahFactory extends Factory
     {
         return [
             'nama' => fake()->unique()->word(),
-            'keterangan' => fake()->optional()->sentence(8),
         ];
     }
 }

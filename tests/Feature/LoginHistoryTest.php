@@ -107,7 +107,7 @@ class LoginHistoryTest extends TestCase
             ->assertOk();
     }
 
-    public function test_guru_bk_bisa_melihat_daftar_riwayat_login(): void
+    public function test_guru_bk_tidak_bisa_melihat_daftar_riwayat_login(): void
     {
         Role::firstOrCreate(['name' => 'Guru BK', 'guard_name' => 'web']);
         $guruBk = User::factory()->create();
@@ -115,6 +115,6 @@ class LoginHistoryTest extends TestCase
 
         Livewire::actingAs($guruBk)
             ->test(ListLoginHistories::class)
-            ->assertOk();
+            ->assertForbidden();
     }
 }
