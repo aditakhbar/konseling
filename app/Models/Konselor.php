@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\WrapsDeleteInTransaction;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,13 +11,14 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Konselor extends Model
 {
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity, WrapsDeleteInTransaction;
 
     protected $fillable = [
         'nama',
         'nip',
         'no_hp',
         'jadwal',
+        'foto',
     ];
 
     protected static function booted(): void
@@ -45,6 +47,14 @@ class Konselor extends Model
     public function chatThreads(): HasMany
     {
         return $this->hasMany(ChatThread::class);
+    }
+
+    // Sama seperti Artikel::getGambarSampulUrlAttribute() — foto disimpan
+    // sebagai path relatif di disk 'public' (lihat KonselorForm), aksesor ini
+    // yang mengubahnya jadi URL absolut siap pakai di halaman Profil BK.
+    public function getFotoUrlAttribute(): ?string
+    {
+        return $this->foto ? asset('storage/'.$this->foto) : null;
     }
 
     public function getActivitylogOptions(): LogOptions

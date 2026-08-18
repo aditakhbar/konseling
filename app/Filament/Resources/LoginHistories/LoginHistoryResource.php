@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 
 class LoginHistoryResource extends Resource
@@ -42,15 +43,29 @@ class LoginHistoryResource extends Resource
         return 'danger';
     }
 
-    public static function canCreate(): bool
+    /**
+     * Riwayat login adalah jejak audit keamanan (termasuk percobaan login
+     * gagal) — dibatasi Admin saja baik untuk melihat maupun menghapus.
+     * Guru BK tidak perlu dan tidak berhak mengaksesnya. Create/update selalu
+     * ditolak siapa pun karena riwayat login hanya tercatat otomatis lewat
+     * event login, bukan input manual.
+     *
+     * Override getAuthorizationResponse() (bukan canX() satu-satu) supaya
+     * tombol tabel ikut konsisten kalau suatu saat ditambahkan — sama
+     * seperti alasan App\Filament\Concerns\RestrictsMutationsToAdmin, tapi
+     * resource ini juga mengunci 'viewAny' dan menolak create/update untuk
+     * SEMUA orang (termasuk Admin), jadi tidak bisa pakai trait itu apa
+     * adanya.
+     */
+    public static function getAuthorizationResponse(string $action, ?Model $record = null): Response
     {
-        // Riwayat login hanya tercatat otomatis lewat event login, bukan input manual.
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
+        return match ($action) {
+            'create', 'update' => Response::deny(),
+            'viewAny', 'delete', 'deleteAny' => (auth()->user()?->hasRole('Admin') ?? false)
+                ? Response::allow()
+                : Response::deny(),
+            default => parent::getAuthorizationResponse($action, $record),
+        };
     }
 
     public static function table(Table $table): Table

@@ -11,6 +11,5 @@ class KategoriMasalah extends Model
 
     protected $fillable = [
         'nama',
-        'keterangan',
     ];
 }

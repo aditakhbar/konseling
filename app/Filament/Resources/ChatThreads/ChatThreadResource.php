@@ -32,18 +32,12 @@ class ChatThreadResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()
+        return parent::getEloquentQuery()
             ->withCount('messages')
             ->withExists(['messages as has_unread_siswa_messages' => fn (Builder $q) => $q
                 ->where('sender_type', Siswa::class)
-                ->whereNull('read_at')]);
-        $konselorId = auth()->user()?->scopedKonselorId();
-
-        if ($konselorId !== null) {
-            $query->where('konselor_id', $konselorId);
-        }
-
-        return $query;
+                ->whereNull('read_at')])
+            ->visibleToScopedKonselor();
     }
 
     public static function getNavigationBadge(): ?string
@@ -52,7 +46,15 @@ class ChatThreadResource extends Resource
         // status "baru" — supaya thread yang sudah "ditangani" tapi dapat
         // balasan susulan dari siswa tetap ikut ke-badge, bukan cuma thread
         // yang belum pernah disentuh sama sekali.
-        $count = static::getEloquentQuery()
+        //
+        // Filament menghitung badge navigasi di setiap render halaman panel
+        // (bukan cuma halaman chat) — sengaja TIDAK lewat getEloquentQuery()
+        // di atas, supaya query badge ini tidak ikut menanggung beban
+        // withCount('messages')/withExists(...) yang cuma relevan buat tabel
+        // daftar chat, bukan buat badge ini. Scoping per-konselor tetap
+        // dipakai ulang lewat scope model yang sama (visibleToScopedKonselor).
+        $count = ChatThread::query()
+            ->visibleToScopedKonselor()
             ->whereHas('messages', fn (Builder $q) => $q
                 ->where('sender_type', Siswa::class)
                 ->whereNull('read_at'))

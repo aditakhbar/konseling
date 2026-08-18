@@ -15,7 +15,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -75,6 +76,11 @@ class PengajuanKonselingActions
                 Select::make('siswa_kelas_id')
                     ->label('Kelas')
                     ->options(fn () => Kelas::orderBy('nama_kelas')->pluck('nama_kelas', 'id'))
+                    // Kolom pengajuan_konselings.kelas cuma teks bebas (mis.
+                    // "X-B"), bukan relasi ke tabel kelas — kalau kebetulan
+                    // cocok persis dengan salah satu nama_kelas yang ada,
+                    // pilih otomatis biar staf tidak perlu pilih ulang manual.
+                    ->default(fn (PengajuanKonseling $record) => Kelas::where('nama_kelas', $record->kelas)->value('id'))
                     ->searchable()
                     ->required(fn (Get $get) => blank($get('siswa_id')))
                     ->visible(fn (Get $get) => blank($get('siswa_id'))),
@@ -145,11 +151,7 @@ class PengajuanKonselingActions
                             'status' => 'ditindaklanjuti',
                         ]);
                     });
-                } catch (QueryException $e) {
-                    if (! self::isDuplicateNisn($e)) {
-                        throw $e;
-                    }
-
+                } catch (UniqueConstraintViolationException $e) {
                     Notification::make()
                         ->title('NISN sudah dipakai')
                         ->body('NISN ini baru saja didaftarkan lewat pengajuan lain yang diproses bersamaan. Silakan muat ulang halaman dan periksa kembali datanya.')
@@ -202,13 +204,23 @@ class PengajuanKonselingActions
      * Dipakai oleh tindakLanjuti() dan tolak() supaya keduanya tidak bisa
      * saling menimpa saat diklik nyaris bersamaan pada pengajuan yang sama.
      *
-     * Return true kalau pengajuan sudah keburu diproses pihak lain
-     * ($callback TIDAK dijalankan), false kalau $callback berhasil dijalankan.
+     * Return true kalau pengajuan sudah keburu diproses (atau dihapus) pihak
+     * lain ($callback TIDAK dijalankan), false kalau $callback berhasil
+     * dijalankan.
      */
     private static function withLockedPendingRecord(PengajuanKonseling $record, callable $callback): bool
     {
         return DB::transaction(function () use ($record, $callback): bool {
-            $record = PengajuanKonseling::whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            // firstOrFail() bisa melempar ModelNotFoundException kalau
+            // pengajuan ini keburu dihapus (mis. lewat DeleteBulkAction) oleh
+            // staf lain sesaat sebelum baris ini terkunci — perlakukan sama
+            // seperti "sudah diproses pihak lain" alih-alih membiarkan error
+            // mentah lolos ke pengguna.
+            try {
+                $record = PengajuanKonseling::whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            } catch (ModelNotFoundException) {
+                return true;
+            }
 
             if (! in_array($record->status, ['baru', 'diproses'], true)) {
                 return true;
@@ -227,16 +239,5 @@ class PengajuanKonselingActions
             ->body('Silakan muat ulang halaman untuk melihat status terbaru.')
             ->warning()
             ->send();
-    }
-
-    /**
-     * SQLSTATE 23000 = integrity constraint violation (unique/foreign key).
-     * Satu-satunya penulisan dengan unique constraint di dalam transaksi
-     * tindakLanjuti() adalah siswas.nisn, jadi setiap QueryException dengan
-     * kode ini di titik tersebut dianggap sebagai race NISN duplikat.
-     */
-    private static function isDuplicateNisn(QueryException $e): bool
-    {
-        return $e->getCode() === '23000';
     }
 }

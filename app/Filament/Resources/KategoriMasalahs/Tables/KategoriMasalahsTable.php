@@ -18,9 +18,6 @@ class KategoriMasalahsTable
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('keterangan')
-                    ->limit(60)
-                    ->placeholder('-'),
             ])
             ->filters([
                 //

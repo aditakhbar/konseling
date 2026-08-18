@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Kelas;
 
+use App\Filament\Concerns\RestrictsMutationsToAdmin;
 use App\Filament\Resources\Kelas\Pages\CreateKelas;
 use App\Filament\Resources\Kelas\Pages\EditKelas;
 use App\Filament\Resources\Kelas\Pages\ListKelas;
@@ -16,6 +17,8 @@ use Filament\Tables\Table;
 
 class KelasResource extends Resource
 {
+    use RestrictsMutationsToAdmin;
+
     protected static ?string $model = Kelas::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingLibrary;
@@ -27,6 +30,11 @@ class KelasResource extends Resource
     protected static ?string $modelLabel = 'Kelas';
 
     protected static ?string $pluralModelLabel = 'Kelas';
+
+    // Membuat/mengubah/menghapus data master Kelas dibatasi Admin saja agar
+    // tidak ada duplikat/konflik dari banyak Guru BK yang mengelola sendiri.
+    // Daftar tetap bisa dilihat semua staf BK sebagai referensi — lihat
+    // RestrictsMutationsToAdmin.
 
     public static function form(Schema $schema): Schema
     {

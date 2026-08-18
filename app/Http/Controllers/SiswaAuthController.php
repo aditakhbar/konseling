@@ -35,7 +35,7 @@ class SiswaAuthController extends Controller
             $seconds = $this->limiter->availableIn($throttleKey);
 
             return back()
-                ->withInput($request->only('nisn'))
+                ->withInput($request->only('nisn', 'remember'))
                 ->withErrors(['nisn' => "Terlalu banyak percobaan login untuk NISN ini. Coba lagi dalam {$seconds} detik."]);
         }
 
@@ -43,7 +43,7 @@ class SiswaAuthController extends Controller
             $this->limiter->hit($throttleKey, 60);
 
             return back()
-                ->withInput($request->only('nisn'))
+                ->withInput($request->only('nisn', 'remember'))
                 ->withErrors(['nisn' => 'NISN atau password salah.']);
         }
 
@@ -66,21 +66,37 @@ class SiswaAuthController extends Controller
 
     public function editPassword(): View
     {
-        return view('siswa.ganti-password');
+        $wajibGantiPertamaKali = (bool) Auth::guard('siswa')->user()->must_change_password;
+
+        return view('siswa.ganti-password', compact('wajibGantiPertamaKali'));
     }
 
     public function updatePassword(Request $request): RedirectResponse
     {
         $siswa = Auth::guard('siswa')->user();
 
-        $data = $request->validate([
-            'password_saat_ini' => ['required', 'string', 'current_password:siswa'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+        // Saat ganti password wajib pertama kali (masih pakai password
+        // default = NISN), tidak perlu minta "password saat ini" — siswa
+        // baru saja mengetikkannya untuk login, dan NISN bukan rahasia.
+        // Untuk ganti password sukarela setelahnya, tetap wajib diisi agar
+        // sesi yang dibajak/lupa logout tidak bisa mengambil alih akun
+        // tanpa tahu password aslinya.
+        $rules = ['password' => ['required', 'string', 'min:8', 'confirmed']];
+        if (! $siswa->must_change_password) {
+            $rules['password_saat_ini'] = ['required', 'string', 'current_password:siswa'];
+        }
 
+        $data = $request->validate($rules);
+
+        // Rotasi remember_token: tanpa ini, cookie "remember me" lama yang
+        // masih tersimpan di perangkat lain (mis. komputer sekolah bersama)
+        // tetap bisa dipakai auto-login sebagai siswa ini walau passwordnya
+        // sudah diganti — termasuk lewat reset paksa Guru BK yang mengizinkan
+        // ganti password tanpa password lama (lihat komentar di atas).
         $siswa->update([
             'password' => $data['password'],
             'must_change_password' => false,
+            'remember_token' => Str::random(60),
         ]);
 
         return redirect()->route('layanan')->with('status', 'Password berhasil diganti.');

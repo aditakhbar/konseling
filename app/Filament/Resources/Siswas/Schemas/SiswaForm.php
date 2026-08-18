@@ -27,7 +27,11 @@ class SiswaForm
                 Select::make('kelas_id')
                     ->label('Kelas')
                     ->relationship('kelas', 'nama_kelas')
-                    ->searchable()
+                    // Nonaktifkan widget searchable (ikon "x" clear + panah) khusus
+                    // di halaman View: field ini sudah disabled total di sana (lihat
+                    // ViewRecord::form()), jadi widget interaktifnya cuma kosmetik
+                    // menyesatkan — bikin field kelihatan bisa diubah padahal tidak.
+                    ->searchable(fn (?string $operation): bool => $operation !== 'view')
                     ->preload()
                     ->required(),
                 TextInput::make('nama_ortu')

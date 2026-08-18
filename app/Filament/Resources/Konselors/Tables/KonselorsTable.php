@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Konselors\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -14,6 +15,10 @@ class KonselorsTable
     {
         return $table
             ->columns([
+                ImageColumn::make('foto')
+                    ->label('')
+                    ->disk('public')
+                    ->circular(),
                 TextColumn::make('nama')
                     ->searchable()
                     ->sortable(),

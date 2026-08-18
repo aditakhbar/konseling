@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 
 class UserResource extends Resource
@@ -29,29 +30,20 @@ class UserResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pengguna';
 
-    public static function canViewAny(): bool
+    /**
+     * Akun login staf/admin dibatasi Admin saja untuk semua aksi.
+     *
+     * Override getAuthorizationResponse() (bukan canX() satu-satu) supaya
+     * tombol tabel ikut konsisten — sama seperti alasan
+     * App\Filament\Concerns\RestrictsMutationsToAdmin, tapi resource ini
+     * juga mengunci 'view'/'viewAny', jadi tidak bisa pakai trait itu
+     * apa adanya.
+     */
+    public static function getAuthorizationResponse(string $action, ?Model $record = null): Response
     {
-        return auth()->user()?->hasRole('Admin') ?? false;
-    }
-
-    public static function canCreate(): bool
-    {
-        return auth()->user()?->hasRole('Admin') ?? false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return auth()->user()?->hasRole('Admin') ?? false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return auth()->user()?->hasRole('Admin') ?? false;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return auth()->user()?->hasRole('Admin') ?? false;
+        return (auth()->user()?->hasRole('Admin') ?? false)
+            ? Response::allow()
+            : Response::deny();
     }
 
     public static function form(Schema $schema): Schema

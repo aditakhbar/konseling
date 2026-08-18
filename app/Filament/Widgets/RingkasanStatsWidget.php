@@ -8,7 +8,6 @@ use App\Models\PengajuanKonseling;
 use App\Models\SesiKonseling;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
-use Illuminate\Database\Eloquent\Builder;
 
 class RingkasanStatsWidget extends StatsOverviewWidget
 {
@@ -23,11 +22,9 @@ class RingkasanStatsWidget extends StatsOverviewWidget
         // sama seperti PengajuanKonselingResource::getEloquentQuery().
         $pengajuanBaru = PengajuanKonseling::where('status', 'baru')->count();
 
-        $konselorId = auth()->user()?->scopedKonselorId();
-
         $sesiBulanIni = SesiKonseling::whereMonth('jadwal', now()->month)
             ->whereYear('jadwal', now()->year)
-            ->when($konselorId !== null, fn (Builder $query) => $query->where('konselor_id', $konselorId))
+            ->visibleToScopedKonselor()
             ->count();
 
         // Pakai scoping yang sama persis dengan SiswaResource (bukan
