@@ -161,7 +161,7 @@
                 <div>
                     <p class="font-semibold text-white">Kontak</p>
                     <p class="mt-1 text-gray-400">Jorong Ampang Gadang, Kec. Guguak, Kab. Lima Puluh Kota, Sumbar</p>
-                    <p class="text-gray-400">Telp/WA: 0812-xxxx-xxxx</p>
+                    <p class="text-gray-400">Telp/WA: 0752-97318</p>
                     <p class="text-gray-400">Email: smknguguak02@gmail.com</p>
                 </div>
                 <div>

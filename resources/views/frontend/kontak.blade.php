@@ -28,7 +28,7 @@
             </div>
             <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="font-semibold text-gray-900">Telp / WhatsApp</h2>
-                <p class="mt-2 text-sm text-gray-600">0812-xxxx-xxxx</p>
+                <p class="mt-2 text-sm text-gray-600"> 0752-97318 </p>
             </div>
             <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="font-semibold text-gray-900">Email</h2>
